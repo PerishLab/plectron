@@ -1,4 +1,4 @@
-use super::super::native::Bare;
+use super::super::native::Host;
 use jsengine::{Engine, Rejection, Value};
 
 #[test]
@@ -54,13 +54,13 @@ fn budget() {
 #[test]
 fn effects() {
     let mut engine = Engine::default();
-    engine.execute("let value = 1;", &mut Bare).unwrap();
+    engine.execute("let value = 1;", &mut Host).unwrap();
     let failure = engine
-        .execute("value = 2; var rejected = 0;", &mut Bare)
+        .execute("value = 2; var rejected = 0;", &mut Host)
         .unwrap_err();
     assert!(engine.diagnostic(&failure).0.contains("SyntaxError:"));
     assert_eq!(
-        engine.execute("value;", &mut Bare).unwrap(),
+        engine.execute("value;", &mut Host).unwrap(),
         Value::Number(1.0)
     );
 }

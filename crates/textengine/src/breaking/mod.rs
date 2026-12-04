@@ -1,4 +1,4 @@
-mod context;
+mod cursor;
 mod data;
 mod rules;
 use crate::Fault;
@@ -32,7 +32,7 @@ pub fn opportunities(source: &str) -> Result<Vec<Opportunity>, Fault> {
     let units = units(source);
     let mut result = Vec::new();
     for index in 1..units.len() {
-        if let Some(kind) = (context::Context {
+        if let Some(kind) = (cursor::Cursor {
             units: &units,
             index,
         })

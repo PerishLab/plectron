@@ -34,7 +34,7 @@ fn blocked() {
         "let count = 0; const a = document.getElementById('a'); a.addEventListener('click', function (event) { count = count + 1; bridge.postMessage('a'); });",
     );
     let before = worker.inspect();
-    let click = worker.hit(8, 8);
+    let click = worker.locate(8, 8);
     let hold = worker.hold().unwrap();
     until(&mut worker, |snapshot| phase(snapshot, hold) == Phase::Held);
     let clicked = worker.submit(Action::Dispatch(click)).unwrap();
@@ -220,7 +220,7 @@ fn convergence() {
     let held = worker.hold().unwrap();
     until(&mut worker, |snapshot| phase(snapshot, held) == Phase::Held);
     worker.scroll(64).unwrap();
-    let inflight = worker.frame().unwrap();
+    let issued = worker.frame().unwrap();
     let id = worker
         .submit(Action::Evaluate(
             "document.getElementById('body').removeChild(document.getElementById('c'));".into(),
@@ -232,10 +232,10 @@ fn convergence() {
     });
     assert_eq!(worker.inspect().visual.offset(0), 32);
     assert!(worker.frame().is_none());
-    worker.acknowledge(inflight.id()).unwrap();
+    worker.acknowledge(issued.id()).unwrap();
     assert_eq!(worker.inspect().shown.unwrap().offset(0), 64);
     let latest = worker.frame().unwrap();
-    assert_ne!(latest.scene().id(), inflight.scene().id());
+    assert_ne!(latest.scene().id(), issued.scene().id());
     assert_eq!(latest.visual().offset(0), 32);
     worker.acknowledge(latest.id()).unwrap();
     worker.close();

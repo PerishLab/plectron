@@ -1,4 +1,4 @@
-use super::{Context, Parser, Rejection};
+use super::{Environment, Parser, Rejection};
 use crate::syntax::{Body, Key};
 
 impl Parser {
@@ -16,7 +16,7 @@ impl Parser {
                 if accessor.is_some() {
                     key = self.key()?;
                 }
-                self.method(Context::Method, accessor)?
+                self.method(Environment::Method, accessor)?
             };
             fields.push((key, body));
             if self.eat("}") {
@@ -29,13 +29,15 @@ impl Parser {
 
     pub(super) fn method(
         &mut self,
-        context: Context,
+        context: Environment,
         accessor: Option<bool>,
     ) -> Result<Body, Rejection> {
         let function = self.function(context)?;
         match accessor {
-            Some(true) if function.params.names().next().is_none() => Ok(Body::Get(function)),
-            Some(false) if function.params.items.len() == 1 && function.params.rest.is_none() => {
+            Some(true) if function.parameters.names().next().is_none() => Ok(Body::Get(function)),
+            Some(false)
+                if function.parameters.items.len() == 1 && function.parameters.rest.is_none() =>
+            {
                 Ok(Body::Set(function))
             }
             Some(_) => Err(self.fault("invalid accessor parameter count")),

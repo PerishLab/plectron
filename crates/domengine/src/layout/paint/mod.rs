@@ -51,7 +51,7 @@ impl Layout {
         frame.scroller(fragment.space)
     }
     pub fn region(&self, frame: &graphics::shared::Frame, x: usize, y: usize) -> Option<&Local> {
-        self.bridge(Bridge::Hit);
+        self.bridge(Bridge::Picking);
         let mut observation = observe::scope("dom.hit");
         let result = self
             .root

@@ -125,8 +125,8 @@ impl Engine {
         }
         let mut base = access.base.clone();
         loop {
-            if let Some(proxy) = self.proxydata(&base) {
-                return self.proxyget(&proxy, &access.key, access.receiver, host);
+            if let Some(proxy) = self.delegation(&base) {
+                return proxy.get(self, &access.key, access.receiver, host);
             }
             match self
                 .observing(&base, &access.key, host)?
@@ -165,8 +165,8 @@ impl Engine {
         }
         let mut base = access.base.clone();
         loop {
-            if let Some(proxy) = self.proxydata(&base) {
-                return self.proxyset(&proxy, &access.key, (value, access.receiver), host);
+            if let Some(proxy) = self.delegation(&base) {
+                return proxy.set(self, &access.key, (value, access.receiver), host);
             }
             match self
                 .observing(&base, &access.key, host)?

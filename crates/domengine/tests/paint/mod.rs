@@ -12,7 +12,7 @@ use domengine::{
     style::Resolver,
 };
 use graphics::shared::{Backend, Cpu, Frame, Ink, Item, Record, Scene, Visual};
-use shared::cache::Manager;
+use shared::cache::Registry;
 use std::sync::Arc;
 
 struct Harness {
@@ -20,19 +20,19 @@ struct Harness {
     capture: Capture,
     pipeline: Pipeline<Text>,
     painter: Painter,
-    manager: Manager,
+    registry: Registry,
 }
 impl Harness {
     fn new(source: &str) -> Self {
-        let manager = Manager::default();
+        let registry = Registry::default();
         let config = config::Store::default();
         config.set("layout.recurrence", 0.into());
         Self {
             document: html::parse(source).unwrap(),
-            capture: Capture::new(Resolver::managed(Sheet::default(), &manager).unwrap()),
-            pipeline: Pipeline::configured(Text, &manager, config).unwrap(),
-            painter: Painter::managed(&manager).unwrap(),
-            manager,
+            capture: Capture::new(Resolver::managed(Sheet::default(), &registry).unwrap()),
+            pipeline: Pipeline::configured(Text, &registry, config).unwrap(),
+            painter: Painter::managed(&registry).unwrap(),
+            registry,
         }
     }
     fn check(&mut self, visual: Visual) -> Frame {
@@ -158,7 +158,7 @@ fn spatial() {
     let mut test = Harness::new(
         "<div style='height: 48px; overflow: auto; translate: 4px 2px;'><button style='height: 24px;'>A</button><button style='height: 24px;'>B</button><button style='height: 24px;'>C</button><button style='height: 24px;'>D</button></div>",
     );
-    test.pipeline = Pipeline::configured(Text, &test.manager, config.clone()).unwrap();
+    test.pipeline = Pipeline::configured(Text, &test.registry, config.clone()).unwrap();
     let visual = Visual::new(extent());
     let frame = test.check(visual.clone());
     let layout = test

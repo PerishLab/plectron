@@ -1,4 +1,4 @@
-use super::{Context, Expression, Kind, Parser, Rejection, Statement};
+use super::{Environment, Expression, Kind, Parser, Rejection, Statement};
 use crate::syntax::{Body, Class, Element, Key, Placement};
 
 impl Parser {
@@ -18,11 +18,11 @@ impl Parser {
     pub(super) fn class(&mut self) -> Result<Class, Rejection> {
         let previous = self.asynchronous;
         self.asynchronous = false;
-        let result = self.classbody();
+        let result = self.members();
         self.asynchronous = previous;
         result
     }
-    fn classbody(&mut self) -> Result<Class, Rejection> {
+    fn members(&mut self) -> Result<Class, Rejection> {
         let name = if self.at("{") || self.at("extends") {
             None
         } else {
@@ -87,9 +87,9 @@ impl Parser {
         let constructor = matches!(&key, Key::Literal(name) if name == "constructor");
         let body = if self.at("(") {
             let context = if derived && constructor && placement == Placement::Instance {
-                Context::Derived
+                Environment::Derived
             } else {
-                Context::Method
+                Environment::Method
             };
             self.method(context, accessor)?
         } else {

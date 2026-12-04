@@ -1,6 +1,6 @@
 use crate::shared::{Face, Fault, Font, Path};
 use serde::Deserialize;
-use shared::cache::{Cache, Manager, Policy, Snapshot};
+use shared::cache::{Cache, Policy, Registry, Snapshot};
 
 const POLICY: Policy = Policy {
     read: true,
@@ -11,18 +11,18 @@ const POLICY: Policy = Policy {
 
 pub(super) struct Outlines {
     config: config::Store,
-    manager: Manager,
+    registry: Registry,
     cache: Cache<(u64, u16), Path>,
 }
 impl Outlines {
     pub fn new(config: config::Store) -> Self {
-        let manager = Manager::default();
-        let cache = manager
+        let registry = Registry::default();
+        let cache = registry
             .register("outlines", POLICY)
             .expect("fresh outline cache");
         Self {
             config,
-            manager,
+            registry,
             cache,
         }
     }
@@ -43,7 +43,7 @@ impl Outlines {
     }
     pub fn inspect(&self) -> Snapshot {
         self.cache.publish();
-        self.manager
+        self.registry
             .inspect()
             .into_iter()
             .next()

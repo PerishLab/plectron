@@ -1,7 +1,7 @@
 use super::{Expression, Kind, Parser, Rejection};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum Context {
+pub(super) enum Environment {
     Script,
     Function,
     Method,
@@ -12,12 +12,15 @@ pub(super) enum Context {
 impl Parser {
     pub(super) fn superclass(&mut self) -> Result<Expression, Rejection> {
         if self.eat("(") {
-            if self.context != Context::Derived {
+            if self.environment != Environment::Derived {
                 return Err(self.fault("super() requires a derived constructor"));
             }
             return self.arguments().map(Expression::Parent);
         }
-        if matches!(self.context, Context::Script | Context::Function) {
+        if matches!(
+            self.environment,
+            Environment::Script | Environment::Function
+        ) {
             return Err(self.fault("super property requires a method context"));
         }
         let key = if self.eat(".") {
@@ -35,14 +38,14 @@ impl Parser {
     }
 
     pub(super) fn initializer(&mut self) -> Result<Option<Expression>, Rejection> {
-        let previous = self.context;
-        self.context = Context::Field;
+        let previous = self.environment;
+        self.environment = Environment::Field;
         let value = if self.eat("=") {
             self.initializing().map(Some)
         } else {
             Ok(None)
         };
-        self.context = previous;
+        self.environment = previous;
         let value = value?;
         self.expect(";")?;
         Ok(value)

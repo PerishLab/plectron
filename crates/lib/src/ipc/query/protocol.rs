@@ -55,6 +55,7 @@ pub struct Reply {
     pub status: Status,
     pub version: u64,
     pub replied: u64,
-    pub timedout: bool,
+    #[serde(rename = "timedout")]
+    pub expired: bool,
     pub closed: bool,
 }

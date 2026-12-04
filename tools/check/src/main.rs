@@ -42,7 +42,7 @@ fn checked(root: &Path, mut args: std::vec::IntoIter<String>) -> Result<(), Stri
         if args.next().is_some() {
             return Err("usage: cargo verify types".into());
         }
-        return plectron_check::types::check(root);
+        return plectron_check::declarations::check(root);
     }
     let mut source = Source::Staged;
     let mut full = false;

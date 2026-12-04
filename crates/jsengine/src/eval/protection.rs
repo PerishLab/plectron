@@ -1,18 +1,18 @@
 use super::{Engine, Flow, Host, Value};
 use crate::Failure;
-use crate::syntax::Handler;
+use crate::syntax::Protection;
 
 impl Engine {
-    pub(super) fn handler(
+    pub(super) fn protection(
         &mut self,
-        handler: &Handler,
+        protection: &Protection,
         scope: usize,
         host: &mut impl Host,
     ) -> Result<Flow, Failure> {
         let child = self.scope(scope);
-        let mut flow = self.block(&handler.body, child, host)?;
+        let mut flow = self.block(&protection.body, child, host)?;
         if let Flow::Throw(value) = &flow
-            && let Some(catch) = &handler.catch
+            && let Some(catch) = &protection.catch
         {
             let binding = self.scope(scope);
             if let Some(name) = &catch.name {
@@ -26,7 +26,7 @@ impl Engine {
             let child = self.scope(binding);
             flow = self.block(&catch.body, child, host)?;
         }
-        if let Some(body) = &handler.finally {
+        if let Some(body) = &protection.finally {
             let child = self.scope(scope);
             let finalization = self.block(body, child, host)?;
             if !matches!(finalization, Flow::Next(_)) {

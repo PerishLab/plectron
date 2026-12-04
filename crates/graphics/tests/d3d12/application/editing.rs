@@ -72,7 +72,7 @@ fn interaction() {
         "Build a modern browser"
     );
     let first = rectangle(&page.inspect(), "task-0");
-    let hit = page.hit(first.x + 4, first.y + 4);
+    let hit = page.locate(first.x + 4, first.y + 4);
     let scene = page.inspect().scene;
     page.wheel(first.x + 4, first.y + 4, 100).unwrap();
     let (scrolled, pixels) = frame(&mut page, &mut queue, target);

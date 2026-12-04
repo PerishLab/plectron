@@ -8,7 +8,7 @@ mod call;
 mod class;
 mod expression;
 pub(crate) mod flow;
-mod handler;
+mod protection;
 pub(crate) use flow::Flow;
 mod iteration;
 mod operation;
@@ -81,7 +81,7 @@ impl Engine {
                     .fill(Some(Value::Undefined)))
             }
             Statement::For(iteration) => self.iteration(iteration, scope, host),
-            Statement::Try(handler) => Ok(self.handler(handler, scope, host)?),
+            Statement::Try(protection) => Ok(self.protection(protection, scope, host)?),
             Statement::Throw(expression) => self
                 .evaluate(expression, scope, host)
                 .map(|value| Flow::Throw(Failure::Throw(value).at(self.site.clone()))),

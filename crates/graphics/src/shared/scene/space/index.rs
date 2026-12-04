@@ -30,7 +30,7 @@ impl Index {
             if depth > 32 {
                 return Err(Fault("scene depth budget exhausted".into()));
             }
-            super::super::validate::spacecheck(&node.space)?;
+            super::super::validate::geometry(&node.space)?;
             index.insert(&node.space, node.opacity, node.parent)?;
             index.entries[slot].descendants = node.descendants;
             depths.push(depth);

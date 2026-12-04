@@ -28,7 +28,7 @@ pub struct Sample {
 
 pub fn run(platform: (&str, &str)) -> Result<Benchmark> {
     let mut samples = Vec::new();
-    let modes = [Mode::Off, Mode::Eager, Mode::Hot(32)];
+    let modes = [Mode::Interpreter, Mode::Eager, Mode::Hot(32)];
     for repetition in 0..7 {
         for index in 0..3 {
             let mode = modes[(repetition + index) % 3];

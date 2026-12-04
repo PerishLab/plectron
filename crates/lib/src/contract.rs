@@ -9,7 +9,7 @@ pub enum Event {
     Composition(webengine::ime::Input),
     Close,
     Pointer { x: usize, y: usize },
-    Target(webengine::Hit),
+    Target(webengine::Target),
     Ready,
     Error(String),
     Message(String),

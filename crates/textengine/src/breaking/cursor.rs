@@ -1,10 +1,10 @@
 use super::{Class, Kind, Unit};
 
-pub(super) struct Context<'a> {
+pub(super) struct Cursor<'a> {
     pub units: &'a [Unit],
     pub index: usize,
 }
-impl Context<'_> {
+impl Cursor<'_> {
     pub fn before(&self, distance: usize) -> Option<&Unit> {
         self.index
             .checked_sub(distance)

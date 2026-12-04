@@ -94,7 +94,7 @@ fn sample(rows: usize, iterations: usize, repetition: usize) -> Result<Sample> {
     }
     let wall = elapsed(start);
     let after = page.inspect();
-    let work = after.scrollwork.since(before.scrollwork);
+    let work = after.projection.since(before.projection);
     let mapping = after.mapping.since(before.mapping);
     let materialization = after.materialization.since(before.materialization);
     let projected = work.updates == iterations as u64 && work.incremental == iterations as u64;

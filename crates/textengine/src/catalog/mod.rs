@@ -38,16 +38,19 @@ impl Default for Catalog {
 }
 impl Catalog {
     pub fn new() -> Self {
-        Self::configured(&shared::cache::Manager::default(), config::Store::default())
-            .expect("fresh font selection cache")
+        Self::configured(
+            &shared::cache::Registry::default(),
+            config::Store::default(),
+        )
+        .expect("fresh font selection cache")
     }
     pub fn configured(
-        manager: &shared::cache::Manager,
+        registry: &shared::cache::Registry,
         config: config::Store,
     ) -> Result<Self, shared::cache::Fault> {
         Ok(Self(Arc::new(RwLock::new(State {
-            selector: selection::Selector::new(manager, config.clone())?,
-            compiler: crate::shape::Compiler::new(manager, config)?,
+            selector: selection::Selector::new(registry, config.clone())?,
+            compiler: crate::shape::Compiler::new(registry, config)?,
             closed: false,
             revision: 1,
             sequence: 0,

@@ -126,7 +126,7 @@ pub(super) fn rename(
     source: &Path,
     destination: &Path,
     family: &str,
-    postscript: &str,
+    identifier: &str,
 ) -> Result<()> {
     let data = std::fs::read(source).map_err(|error| error.to_string())?;
     let font = Bytes(&data);
@@ -138,9 +138,9 @@ pub(super) fn rename(
     let names = BTreeMap::from([
         (1, family.to_owned()),
         (2, "Regular".into()),
-        (3, postscript.to_owned()),
+        (3, identifier.to_owned()),
         (4, format!("{family} Regular")),
-        (6, postscript.to_owned()),
+        (6, identifier.to_owned()),
         (16, family.to_owned()),
         (17, "Regular".into()),
     ]);

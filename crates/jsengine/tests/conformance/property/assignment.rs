@@ -1,10 +1,10 @@
-use crate::native::Bare;
+use crate::native::Host;
 use jsengine::{Engine, Failure, Rejection, Value};
 
 fn evaluate(source: &str) -> Value {
     let mut engine = Engine::default();
     engine
-        .execute(source, &mut Bare)
+        .execute(source, &mut Host)
         .unwrap_or_else(|failure| panic!("{}: {source}", engine.diagnostic(&failure)))
 }
 
@@ -110,13 +110,13 @@ fn conversion() {
         engine
             .execute(
                 "let effects = 0; const a = []; let n = {valueOf() { effects++; return 7; }};",
-                &mut Bare,
+                &mut Host,
             )
             .unwrap();
         let source = format!(
             "try {{ {expression}; }} catch {{ effects = 10; }} finally {{ effects = 20; }}"
         );
-        let failure = engine.execute(&source, &mut Bare).unwrap_err();
+        let failure = engine.execute(&source, &mut Host).unwrap_err();
         assert!(matches!(failure, Failure::Fault(_)), "{expression}");
         assert!(
             failure
@@ -124,7 +124,7 @@ fn conversion() {
                 .contains("object coercion is unsupported")
         );
         assert_eq!(
-            engine.execute("effects;", &mut Bare).unwrap(),
+            engine.execute("effects;", &mut Host).unwrap(),
             Value::Number(0.0)
         );
     }

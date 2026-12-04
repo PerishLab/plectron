@@ -1,6 +1,6 @@
 use super::{Inherited, Sheet, Specified, Style, Subject};
 use crate::Fault;
-use shared::cache::{Cache, Manager, Policy};
+use shared::cache::{Cache, Policy, Registry};
 use std::sync::Arc;
 
 pub struct Resolver {
@@ -14,14 +14,14 @@ impl Resolver {
         self.sheet.keyframes(name)
     }
     pub fn new(sheet: Sheet) -> Self {
-        Self::managed(sheet, &Manager::default()).expect("fresh cache manager")
+        Self::managed(sheet, &Registry::default()).expect("fresh cache manager")
     }
-    pub fn managed(sheet: Sheet, manager: &Manager) -> Result<Self, shared::cache::Fault> {
+    pub fn managed(sheet: Sheet, registry: &Registry) -> Result<Self, shared::cache::Fault> {
         Ok(Self {
             selectors: Selectors::new(&sheet),
             sheet,
-            matching: manager.register("matching", Policy::bounded(512, 1_048_576))?,
-            computed: manager.register("computed", Policy::bounded(512, 1_048_576))?,
+            matching: registry.register("matching", Policy::bounded(512, 1_048_576))?,
+            computed: registry.register("computed", Policy::bounded(512, 1_048_576))?,
         })
     }
     pub fn replace(&mut self, sheet: Sheet) {

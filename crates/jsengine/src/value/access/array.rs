@@ -17,7 +17,7 @@ impl Engine {
         self.register("Array", Value::Object(handle))
     }
 
-    pub(crate) fn arraycall(&mut self, args: &[Value]) -> Result<Value, Failure> {
+    pub(crate) fn collecting(&mut self, args: &[Value]) -> Result<Value, Failure> {
         if let [Value::Number(length)] = args {
             let finite = length.is_finite() && *length >= 0.0;
             let bounded = *length <= u32::MAX as f64 && length.fract() == 0.0;
@@ -32,14 +32,14 @@ impl Engine {
         Ok(self.array(args.iter().cloned().map(Some).collect())?)
     }
 
-    pub(crate) fn isarray(&mut self, args: &[Value]) -> Result<Value, Failure> {
+    pub(crate) fn recognizes(&mut self, args: &[Value]) -> Result<Value, Failure> {
         let mut value = args.first().cloned().unwrap_or(Value::Undefined);
         loop {
             let Value::Object(handle) = value else {
                 return Ok(Value::Boolean(false));
             };
-            if let Some(proxy) = self.proxydata(&Value::Object(handle)) {
-                let Some(_) = proxy.handler else {
+            if let Some(proxy) = self.delegation(&Value::Object(handle)) {
+                let Some(_) = proxy.delegate else {
                     return Err(self.raise(Error::Type, "Proxy has been revoked"));
                 };
                 value = proxy.target;

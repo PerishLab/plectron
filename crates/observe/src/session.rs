@@ -1,4 +1,4 @@
-use crate::{Context, Guard, Kind, Options, Report};
+use crate::{Guard, Kind, Options, Report, Scope};
 use std::sync::{
     Arc, Mutex,
     atomic::{AtomicU64, Ordering},
@@ -40,7 +40,7 @@ impl Session {
         }))
     }
     pub fn scope(&self, name: impl Into<String>) -> Guard {
-        Context {
+        Scope {
             session: self.clone(),
             parent: None,
         }

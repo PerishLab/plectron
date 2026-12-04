@@ -73,7 +73,7 @@ impl Record {
                 (*color, 1 + glyphs.len())
             }
         };
-        super::validate::colorcheck(color)?;
+        super::validate::rgb(color)?;
         Ok(Self { ink, cost })
     }
     pub fn ink(&self) -> &Ink {

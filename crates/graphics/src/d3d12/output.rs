@@ -1,4 +1,4 @@
-use crate::d3d12::ffi::{Com, Event, check, constants, tables, types};
+use crate::d3d12::ffi::{Com, Event, check, constants, descriptors, tables};
 use crate::shared::{Extent, Fault, Image, State};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
@@ -185,18 +185,18 @@ pub(crate) fn read(
     let allocator = crate::d3d12::memory::Allocator(device);
     let buffer = allocator.buffer(size, (constants::READBACK, constants::COPYDEST))?;
     let (pool, list) = allocator.command()?;
-    let source = types::Location {
+    let source = descriptors::Location {
         resource: receipt.texture.raw(),
         kind: 0,
-        data: types::Copy { index: 0 },
+        data: descriptors::Copy { index: 0 },
     };
-    let dest = types::Location {
+    let dest = descriptors::Location {
         resource: buffer.raw(),
         kind: 1,
-        data: types::Copy {
-            placed: types::Placed {
+        data: descriptors::Copy {
+            placed: descriptors::Placed {
                 offset: 0,
-                footprint: types::Footprint {
+                footprint: descriptors::Footprint {
                     format: constants::BGRA,
                     width: receipt.extent.width as u32,
                     height: receipt.extent.height as u32,
@@ -209,7 +209,7 @@ pub(crate) fn read(
     // SAFETY: source is in COPY_SOURCE after completed rendering; dest is a READBACK buffer sized stride * height.
     unsafe {
         let table = list.vtable::<tables::List>();
-        (table.copytexture)(list.raw(), &dest, 0, 0, 0, &source, std::ptr::null());
+        (table.blit)(list.raw(), &dest, 0, 0, 0, &source, std::ptr::null());
     }
     let signal = commit((device, queue), &list, fence)?;
     signal.wait(Duration::from_secs(5))?;
@@ -219,7 +219,7 @@ pub(crate) fn read(
 
 fn unpack(buffer: &Com, extent: Extent, stride: usize, size: usize) -> Result<Image, Fault> {
     let mut mapped = std::ptr::null_mut();
-    let range = types::Range {
+    let range = descriptors::Range {
         begin: 0,
         end: size,
     };
@@ -239,7 +239,7 @@ fn unpack(buffer: &Com, extent: Extent, stride: usize, size: usize) -> Result<Im
             );
         }
     }
-    let empty = types::Range { begin: 0, end: 0 };
+    let empty = descriptors::Range { begin: 0, end: 0 };
     // SAFETY: Matches the Map call above; zero written range signals CPU read-only access.
     unsafe {
         let table = buffer.vtable::<tables::Resource>();
@@ -257,7 +257,7 @@ pub(crate) fn elapsed(receipt: &Receipt) -> Option<Duration> {
         return None;
     }
     let mut mapped = std::ptr::null_mut();
-    let range = types::Range { begin: 0, end: 16 };
+    let range = descriptors::Range { begin: 0, end: 16 };
     // SAFETY: buffer is a 16-byte READBACK buffer written by ResolveQueryData before receipt.signal completed.
     let hr = unsafe {
         let table = buffer.vtable::<tables::Resource>();
@@ -268,7 +268,7 @@ pub(crate) fn elapsed(receipt: &Receipt) -> Option<Duration> {
     }
     // SAFETY: mapped holds two resolved u64 GPU timestamps.
     let pair = unsafe { *(mapped as *const [u64; 2]) };
-    let empty = types::Range { begin: 0, end: 0 };
+    let empty = descriptors::Range { begin: 0, end: 0 };
     // SAFETY: Unmaps the matching timestamp readback buffer.
     unsafe {
         let table = buffer.vtable::<tables::Resource>();

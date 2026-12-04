@@ -1,6 +1,6 @@
 use platform::shared::{Console, Display, Image, Input, Progress, Region, Signal, Unit, Window};
 use shell::{
-    Addon, Bundle, Context, Dialog, Options, Outcome, Prompt, Request, Runner, Selection, Status,
+    Access, Addon, Bundle, Dialog, Options, Outcome, Prompt, Request, Runner, Selection, Status,
     Update, Value,
 };
 use std::sync::{
@@ -90,7 +90,7 @@ impl Addon for Installer {
         "installer"
     }
 
-    fn execute(&mut self, request: &Request<'_>, _: &mut Context<'_>) -> Outcome {
+    fn execute(&mut self, request: &Request<'_>, _: &mut Access<'_>) -> Outcome {
         self.count.fetch_add(1, Ordering::SeqCst);
         match request.command {
             "installer.plan" => Outcome::Completed(Value::Text("ready".into())),
@@ -104,7 +104,7 @@ impl Addon for Installer {
         }
     }
 
-    fn cancel(&mut self, id: &str, _: &mut Context<'_>) -> Option<Outcome> {
+    fn cancel(&mut self, id: &str, _: &mut Access<'_>) -> Option<Outcome> {
         Some(Outcome::Rejected(format!("cancelled {id}")))
     }
 }
@@ -168,7 +168,7 @@ bridge.postMessage('{"kind":"command","command_id":"c-title","command":"window.t
     let count = Arc::new(AtomicUsize::new(0));
     let options = Options::new("Setup", 320, 200)
         .dialog(Picker)
-        .addon(Installer {
+        .extend(Installer {
             count: count.clone(),
         });
     let stub = Stub {

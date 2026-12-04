@@ -1,6 +1,6 @@
 use crate::{Fault, Font};
 use serde::Deserialize;
-use shared::cache::{Cache, Cost, Manager, Policy};
+use shared::cache::{Cache, Cost, Policy, Registry};
 
 const POLICY: Policy = Policy {
     read: true,
@@ -16,9 +16,9 @@ pub(super) struct Selector {
 }
 
 impl Selector {
-    pub fn new(manager: &Manager, config: config::Store) -> Result<Self, shared::cache::Fault> {
+    pub fn new(registry: &Registry, config: config::Store) -> Result<Self, shared::cache::Fault> {
         Ok(Self {
-            cache: manager.register("selection", POLICY)?,
+            cache: registry.register("selection", POLICY)?,
             config,
             policy: None,
         })

@@ -207,14 +207,14 @@ fn admission() {
 
 #[test]
 fn anonymous() {
-    struct Bare(Source);
-    impl Provider for Bare {
+    struct Host(Source);
+    impl Provider for Host {
         fn request(&mut self, request: &Request) -> Result<Response, Fault> {
             self.0.request(request)
         }
     }
     let script = link("throw 'unmapped';", "").unwrap();
-    let mut source = Bare(Source::new(script));
+    let mut source = Host(Source::new(script));
     let failure = page().load(&mut source).unwrap_err();
     assert!(!failure.0.contains("app/main.ts:"));
     assert!(failure.0.contains("unmapped"));

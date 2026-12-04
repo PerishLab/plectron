@@ -4,9 +4,9 @@ use pt::{Fault, compile};
 mod support;
 use support::link;
 
-struct Bare;
+struct Host;
 
-impl Addons for Bare {
+impl Addons for Host {
     fn call(
         &mut self,
         _: &mut Engine,
@@ -76,7 +76,7 @@ export const result = detached && inserted && retained
     let source = format!("{}\n{}.result;", artifact.javascript, artifact.entry);
     let mut engine = Engine::default();
     assert_eq!(
-        engine.execute(&source, &mut Bare).unwrap(),
+        engine.execute(&source, &mut Host).unwrap(),
         Value::Boolean(true)
     );
 }
@@ -184,7 +184,7 @@ export const result = view.host.attributes.id === "frame"
     let source = format!("{}\n{}.result;", artifact.javascript, artifact.entry);
     let mut engine = Engine::default();
     assert_eq!(
-        engine.execute(&source, &mut Bare).unwrap(),
+        engine.execute(&source, &mut Host).unwrap(),
         Value::Boolean(true)
     );
 }
@@ -236,7 +236,7 @@ export const result = detached
     let source = format!("{}\n{}.result;", artifact.javascript, artifact.entry);
     let mut engine = Engine::default();
     assert_eq!(
-        engine.execute(&source, &mut Bare).unwrap(),
+        engine.execute(&source, &mut Host).unwrap(),
         Value::Boolean(true)
     );
 }
@@ -288,9 +288,9 @@ fn classic() {
     )
     .unwrap();
     let mut engine = Engine::default();
-    engine.execute(&artifact.javascript, &mut Bare).unwrap();
+    engine.execute(&artifact.javascript, &mut Host).unwrap();
     assert_eq!(
-        engine.execute("result;", &mut Bare).unwrap(),
+        engine.execute("result;", &mut Host).unwrap(),
         Value::Number(8.0)
     );
     assert!(!artifact.javascript.contains("import "));

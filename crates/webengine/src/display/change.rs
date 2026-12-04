@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, VecDeque};
 mod kind;
 mod project;
 pub use kind::{Boundary, Cause, Position, Work};
-pub(in crate::display) use project::Context;
+pub(in crate::display) use project::Projection;
 use project::{Source, State};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -135,14 +135,14 @@ impl Display {
         self.journal.snapshot()
     }
 
-    pub fn scrollwork(&self) -> Work {
+    pub fn projection(&self) -> Work {
         self.journal.work()
     }
 
     pub(super) fn offsets(
         &mut self,
         offsets: BTreeMap<u64, usize>,
-        context: Context<'_>,
+        context: Projection<'_>,
     ) -> Result<bool, Fault> {
         let changed = offsets != self.visual.offsets;
         if changed {

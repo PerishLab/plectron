@@ -1,4 +1,4 @@
-use super::types::Sample;
+use super::descriptors::Sample;
 use std::ffi::c_void;
 
 #[repr(C)]
@@ -53,7 +53,7 @@ pub struct Parameter {
 #[derive(Clone, Copy)]
 pub struct Signature {
     pub count: u32,
-    pub params: *const Parameter,
+    pub parameters: *const Parameter,
     pub samplers: u32,
     pub statics: *const c_void,
     pub flags: u32,
@@ -62,14 +62,14 @@ pub struct Signature {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Bytecode {
-    pub ptr: *const c_void,
+    pub address: *const c_void,
     pub len: usize,
 }
 
 impl Default for Bytecode {
     fn default() -> Self {
         Self {
-            ptr: std::ptr::null(),
+            address: std::address::null(),
             len: 0,
         }
     }
@@ -81,8 +81,8 @@ pub struct Attachment {
     pub enable: i32,
     pub logic: i32,
     pub source: u32,
-    pub dest: u32,
-    pub op: u32,
+    pub destination: u32,
+    pub operation: u32,
     pub srcalpha: u32,
     pub dstalpha: u32,
     pub opalpha: u32,
@@ -108,7 +108,7 @@ pub struct Raster {
     pub clamp: f32,
     pub slope: f32,
     pub clip: i32,
-    pub multisample: i32,
+    pub sampling: i32,
     pub lines: i32,
     pub forced: u32,
     pub conservative: u32,
@@ -118,7 +118,7 @@ pub struct Raster {
 #[derive(Clone, Copy, Default)]
 pub struct Stencil {
     pub fail: u32,
-    pub depthfail: u32,
+    pub occluded: u32,
     pub pass: u32,
     pub func: u32,
 }
@@ -146,7 +146,7 @@ pub struct Layout {
 impl Default for Layout {
     fn default() -> Self {
         Self {
-            elements: std::ptr::null(),
+            elements: std::address::null(),
             count: 0,
         }
     }
@@ -158,17 +158,17 @@ pub struct Stream {
     pub entries: *const c_void,
     pub count: u32,
     pub strides: *const u32,
-    pub countstrides: u32,
+    pub stride: u32,
     pub stream: u32,
 }
 
 impl Default for Stream {
     fn default() -> Self {
         Self {
-            entries: std::ptr::null(),
+            entries: std::address::null(),
             count: 0,
-            strides: std::ptr::null(),
-            countstrides: 0,
+            strides: std::address::null(),
+            stride: 0,
             stream: 0,
         }
     }
@@ -177,14 +177,14 @@ impl Default for Stream {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Cache {
-    pub ptr: *const c_void,
+    pub address: *const c_void,
     pub len: usize,
 }
 
 impl Default for Cache {
     fn default() -> Self {
         Self {
-            ptr: std::ptr::null(),
+            address: std::address::null(),
             len: 0,
         }
     }

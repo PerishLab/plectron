@@ -44,7 +44,7 @@ fn observation() {
         .iter()
         .find(|node| node.attributes.get("id").is_some_and(|id| id == "list"))
         .unwrap();
-    let boxspace = snapshot
+    let container = snapshot
         .fragments
         .iter()
         .find(|fragment| fragment.node == Some(node.id))
@@ -53,7 +53,7 @@ fn observation() {
     let space = snapshot
         .spaces
         .iter()
-        .find(|mapping| mapping.parent == Some(boxspace) && mapping.range.is_some())
+        .find(|mapping| mapping.parent == Some(container) && mapping.range.is_some())
         .unwrap()
         .id;
     page.pan(snapshot.scene.unwrap(), space, 40).unwrap();

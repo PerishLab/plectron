@@ -198,8 +198,8 @@ fn pressure() {
         assert_eq!(session.complete(id).unwrap(), (index + 1).to_string());
     }
     assert_eq!(session.evaluate("count;").unwrap(), "8");
-    let finalhold = job(call(&mut session, Command::Hold { unit: None }));
-    session.until(|session| session.phase(finalhold) == Phase::Held);
+    let remaining = job(call(&mut session, Command::Hold { unit: None }));
+    session.until(|session| session.phase(remaining) == Phase::Held);
     call(&mut session, Command::Shutdown {});
 }
 

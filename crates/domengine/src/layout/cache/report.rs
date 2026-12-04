@@ -5,7 +5,8 @@ use std::hash::{Hash, Hasher};
 pub enum Activity {
     Request,
     Retain,
-    Hit,
+    #[serde(rename = "Hit")]
+    Reuse,
     Window,
     Carry,
     Miss,
@@ -120,19 +121,25 @@ pub struct Reuse {
     #[serde(default)]
     pub screened: usize,
     #[serde(default)]
-    pub screenwork: usize,
+    #[serde(rename = "screenwork")]
+    pub screening: usize,
     #[serde(default)]
-    pub screenmax: usize,
+    #[serde(rename = "screenmax")]
+    pub heaviest: usize,
     #[serde(default)]
-    pub screenbytes: usize,
+    #[serde(rename = "screenbytes")]
+    pub weighed: usize,
     #[serde(default)]
-    pub screenpeak: usize,
+    #[serde(rename = "screenpeak")]
+    pub largest: usize,
     #[serde(default)]
     pub windowed: usize,
     #[serde(default)]
-    pub windowpeak: usize,
+    #[serde(rename = "windowpeak")]
+    pub occupancy: usize,
     #[serde(default)]
-    pub windowbytes: usize,
+    #[serde(rename = "windowbytes")]
+    pub residency: usize,
     pub measurement: u64,
     pub assembly: u64,
     pub shaping: super::Shaping,

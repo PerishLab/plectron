@@ -19,9 +19,9 @@ impl Lowering {
         if code.asynchronous {
             return Err("async activation requires interpretation".into());
         }
-        if code.params.rest.is_some()
+        if code.parameters.rest.is_some()
             || code
-                .params
+                .parameters
                 .items
                 .iter()
                 .any(|item| item.initializer.is_some())
@@ -42,8 +42,8 @@ impl Lowering {
         };
         builder.expression(expression, 1)?;
         Ok(Self {
-            program: Program::new(code.params.items.len(), builder.operations)?,
-            fuel: code.params.items.len() + 1 + builder.nodes,
+            program: Program::new(code.parameters.items.len(), builder.operations)?,
+            fuel: code.parameters.items.len() + 1 + builder.nodes,
             depth: builder.depth,
         })
     }
@@ -61,7 +61,7 @@ impl Builder<'_> {
             Expression::Name(name) => {
                 let slot = self
                     .code
-                    .params
+                    .parameters
                     .items
                     .iter()
                     .position(|item| &item.name == name)

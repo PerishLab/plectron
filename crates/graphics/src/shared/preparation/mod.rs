@@ -36,7 +36,7 @@ pub enum Rasterization {
     Local,
 }
 use crate::shared::{Clip, Evaluation, Fault, Frame, Geometry, Output, Pass, Path, Transform};
-use shared::cache::{Cache, Command, Manager, Policy, Snapshot};
+use shared::cache::{Cache, Command, Policy, Registry, Snapshot};
 use std::sync::Arc;
 
 #[derive(PartialEq, Eq, Hash)]
@@ -55,13 +55,13 @@ pub struct Preparation {
     rasterization: Rasterization,
     rasterizer: Rasterizer,
     evaluation: Evaluation,
-    manager: Manager,
+    registry: Registry,
     cache: Cache<Key, Arc<Geometry>>,
 }
 impl Default for Preparation {
     fn default() -> Self {
-        let manager = Manager::default();
-        let cache = manager
+        let registry = Registry::default();
+        let cache = registry
             .register("geometry", Policy::bounded(4096, 33_554_432))
             .expect("fresh geometry cache");
         Self {
@@ -70,7 +70,7 @@ impl Default for Preparation {
             visibility: visibility::Visibility::new(config::Store::default()),
             outlines: outlines::Outlines::new(config::Store::default()),
             work: Work::default(),
-            manager,
+            registry,
             cache,
             evaluation: Evaluation::Linear,
             rasterization: Rasterization::Direct,
@@ -247,14 +247,14 @@ impl Preparation {
     }
     pub fn inspect(&self) -> Snapshot {
         self.cache.publish();
-        self.manager
+        self.registry
             .inspect()
             .into_iter()
             .next()
             .expect("owned geometry cache")
     }
     pub fn command(&mut self, command: Command) -> Result<(), Fault> {
-        self.manager
+        self.registry
             .command(self.cache.id(), command)
             .map_err(|error| Fault(error.to_string()))?;
         self.cache.maintain();

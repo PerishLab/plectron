@@ -21,14 +21,14 @@ use serde::Deserialize;
 mod memo;
 mod paragraphs;
 pub(in crate::layout) use memo::{Disposition, Lookup, Memo, Search};
-use nodes::Context;
+use nodes::Bindings;
 
 pub struct Pipeline<S> {
     demand: Option<std::collections::BTreeSet<Node>>,
     shaper: S,
     intrinsic: super::measure::intrinsic::Intrinsic,
     memo: Memo,
-    context: Option<Context>,
+    context: Option<Bindings>,
     config: config::Store,
     projection: Projection,
     previous: Option<retention::Retention>,
@@ -36,30 +36,30 @@ pub struct Pipeline<S> {
 }
 impl<S: Shaper> Pipeline<S> {
     pub fn new(shaper: S) -> Self {
-        Self::managed(shaper, &shared::cache::Manager::default()).expect("fresh cache manager")
+        Self::managed(shaper, &shared::cache::Registry::default()).expect("fresh cache manager")
     }
 
     pub fn managed(
         shaper: S,
-        manager: &shared::cache::Manager,
+        registry: &shared::cache::Registry,
     ) -> Result<Self, shared::cache::Fault> {
-        Self::configured(shaper, manager, config::Store::default())
+        Self::configured(shaper, registry, config::Store::default())
     }
     pub fn configured(
         shaper: S,
-        manager: &shared::cache::Manager,
+        registry: &shared::cache::Registry,
         config: config::Store,
     ) -> Result<Self, shared::cache::Fault> {
         Ok(Self {
             demand: None,
             shaper,
-            memo: Memo::new(manager, config.clone())?,
-            intrinsic: super::measure::intrinsic::Intrinsic::new(manager, config.clone())?,
+            memo: Memo::new(registry, config.clone())?,
+            intrinsic: super::measure::intrinsic::Intrinsic::new(registry, config.clone())?,
             config: config.clone(),
             context: None,
-            projection: Projection::new(manager, config.clone())?,
+            projection: Projection::new(registry, config.clone())?,
             previous: None,
-            estimates: Estimates::new(manager, config)?,
+            estimates: Estimates::new(registry, config)?,
         })
     }
 
@@ -148,7 +148,7 @@ impl<S: Shaper> Pipeline<S> {
             return Err(fault);
         }
         self.maintain();
-        let context = Context {
+        let context = Bindings {
             root: input.tree.element().node,
             shaping: self.shaper.revision(),
             items,

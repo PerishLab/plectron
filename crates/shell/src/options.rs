@@ -27,7 +27,7 @@ impl Options {
         self
     }
 
-    pub fn addon(mut self, addon: impl Addon + 'static) -> Self {
+    pub fn extend(mut self, addon: impl Addon + 'static) -> Self {
         self.addons.push(Box::new(addon));
         self
     }

@@ -1,9 +1,9 @@
 use jsengine::{Addons, Engine, Failure, Invocation, Value};
 use project::{Kind, Module, Source};
 
-struct Bare;
+struct Host;
 
-impl Addons for Bare {
+impl Addons for Host {
     fn call(&mut self, _: &mut Engine, _: usize, _: Invocation) -> Result<Value, Failure> {
         unreachable!()
     }
@@ -24,7 +24,7 @@ fn execute(text: &str) {
     let lowered = lower(text);
     let mut engine = Engine::default();
     let result = engine
-        .execute(&lowered.text, &mut Bare)
+        .execute(&lowered.text, &mut Host)
         .unwrap_or_else(|failure| panic!("{}: {}", engine.diagnostic(&failure), lowered.text));
     assert_eq!(result, Value::Number(7.0), "{text}");
 }

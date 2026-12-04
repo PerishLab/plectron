@@ -1,9 +1,9 @@
 use jsengine::{Addons, Engine, Failure, Invocation, Value};
 use project::{Kind, Linker, Memory, Module, Package, Resolver, Target};
 
-struct Bare;
+struct Host;
 
-impl Addons for Bare {
+impl Addons for Host {
     fn call(&mut self, _: &mut Engine, _: usize, _: Invocation) -> Result<Value, Failure> {
         unreachable!()
     }
@@ -20,7 +20,7 @@ fn adapters() -> project::Adapters<typescript::Typescript, pt::Templates> {
 fn execute(output: &project::Output) -> Value {
     let mut engine = Engine::default();
     engine
-        .execute(&output.javascript, &mut Bare)
+        .execute(&output.javascript, &mut Host)
         .unwrap_or_else(|error| panic!("{}: {}", engine.diagnostic(&error), output.javascript))
 }
 

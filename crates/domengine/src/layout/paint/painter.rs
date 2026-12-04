@@ -2,7 +2,7 @@ use super::{Painting, source::Source};
 use crate::{Content, Fault, Layout, Local, layout::Bridge};
 use graphics::shared::{Ink, Item, Record};
 use serde::Deserialize;
-use shared::cache::{Cache, Manager, Policy};
+use shared::cache::{Cache, Policy, Registry};
 use std::sync::Arc;
 
 const POLICY: Policy = Policy {
@@ -24,22 +24,22 @@ pub struct Painter {
 }
 impl Default for Painter {
     fn default() -> Self {
-        Self::managed(&Manager::default()).expect("fresh paint cache manager")
+        Self::managed(&Registry::default()).expect("fresh paint cache manager")
     }
 }
 impl Painter {
-    pub fn managed(manager: &Manager) -> Result<Self, shared::cache::Fault> {
-        Self::configured(manager, config::Store::default())
+    pub fn managed(registry: &Registry) -> Result<Self, shared::cache::Fault> {
+        Self::configured(registry, config::Store::default())
     }
     pub fn configured(
-        manager: &Manager,
+        registry: &Registry,
         config: config::Store,
     ) -> Result<Self, shared::cache::Fault> {
         Ok(Self {
-            identity: super::identity::Identity::new(manager, config.clone())?,
-            cache: manager.register("paint", POLICY)?,
+            identity: super::identity::Identity::new(registry, config.clone())?,
+            cache: registry.register("paint", POLICY)?,
             report: Painting::default(),
-            retained: manager.register("subsequences", super::recording::POLICY)?,
+            retained: registry.register("subsequences", super::recording::POLICY)?,
             config,
             setting: None,
             retention: None,

@@ -39,8 +39,8 @@ impl Engine {
         }
         match self.objects[handle.slot].call {
             Some(Call::Proxy) => {
-                let proxy = self.proxydata(&callee).unwrap();
-                self.proxyapply(&proxy, invocation, host)
+                let proxy = self.delegation(&callee).unwrap();
+                proxy.apply(self, invocation, host)
             }
             Some(Call::Factory) => Err(self.raise(Error::Type, "Proxy constructor requires new")),
             Some(Call::Revocable) => self.revocable(&invocation.arguments),
@@ -99,12 +99,12 @@ impl Engine {
             Some(Call::Error) => self.build(callee, invocation.arguments, host),
             Some(Call::Text(method)) => self.string(method, invocation),
             Some(Call::Values) => self.values(invocation),
-            Some(Call::Characters) => self.textvalues(invocation),
-            Some(Call::Next) => self.nextvalue(invocation, host),
+            Some(Call::Characters) => self.characters(invocation),
+            Some(Call::Next) => self.advance(invocation, host),
             Some(Call::Identity) => Ok(invocation.receiver),
-            Some(Call::Array) => self.arraycall(&invocation.arguments),
-            Some(Call::Arrays) => self.isarray(&invocation.arguments),
-            Some(Call::Weak(method)) => self.weakcall(method, invocation),
+            Some(Call::Array) => self.collecting(&invocation.arguments),
+            Some(Call::Arrays) => self.recognizes(&invocation.arguments),
+            Some(Call::Weak(method)) => self.weak(method, invocation),
             _ => Err(self.raise(Error::Type, "value is not callable")),
         }
     }
@@ -130,7 +130,7 @@ impl Engine {
         let code = self.closures[location.0].code.clone();
         if code.asynchronous {
             let promise = self.promise()?;
-            let result = self.parameters(&code.params, (location.1, arguments), host);
+            let result = self.parameters(&code.parameters, (location.1, arguments), host);
             if let Err(failure) = result {
                 self.finish(&promise, Err(failure), host)?;
                 return Ok(promise);
@@ -140,7 +140,7 @@ impl Engine {
             self.resume(task, Ok(Value::Undefined), host)?;
             return Ok(promise);
         }
-        self.parameters(&code.params, (location.1, arguments), host)?;
+        self.parameters(&code.parameters, (location.1, arguments), host)?;
         let scope = self.scope(location.1);
         match self.block(&code.body, scope, host)? {
             Flow::Return(value) => Ok(value),

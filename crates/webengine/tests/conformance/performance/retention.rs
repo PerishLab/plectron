@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 use webengine::Web;
 
 fn runtime() -> Runtime<Web> {
-    let caches = shared::cache::Manager::default();
+    let caches = shared::cache::Registry::default();
     let web = Web::new(
         Document::default(),
         (
@@ -161,7 +161,7 @@ fn capacity() {
 }
 
 #[test]
-fn scrollcontroller() {
+fn controller() {
     let mut runtime = runtime();
     runtime
         .execute(
@@ -261,7 +261,7 @@ fn stale() {
         .unwrap()
         .id;
     let hit = (0..120)
-        .map(|y| page.hit(50, y))
+        .map(|y| page.locate(50, y))
         .find(|hit| hit.target() == Some(id))
         .unwrap();
     page.evaluate("document.root.removeChild(transient); transient = null;")

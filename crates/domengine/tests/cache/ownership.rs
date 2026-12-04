@@ -2,20 +2,20 @@ use domengine::{
     Sheet, html,
     style::{Inherited, Resolver, Subject},
 };
-use shared::cache::{Command, Manager};
+use shared::cache::{Command, Registry};
 use std::sync::Arc;
 
 #[test]
 fn expiration() {
     let mut document = html::parse("<p id='text'>ABCDE</p>").unwrap();
-    let manager = Manager::default();
-    let mut pipeline = domengine::Pipeline::managed(fixtures::Text, &manager).unwrap();
+    let registry = Registry::default();
+    let mut pipeline = domengine::Pipeline::managed(fixtures::Text, &registry).unwrap();
     super::check(&document, &mut pipeline, 128);
     document
         .replace(document.find("text").unwrap(), "FGHIJ")
         .unwrap();
     super::check(&document, &mut pipeline, 128);
-    let caches = manager.inspect();
+    let caches = registry.inspect();
     let geometry = caches
         .iter()
         .find(|cache| cache.name == "geometry")
@@ -28,11 +28,11 @@ fn expiration() {
         .iter()
         .find(|cache| cache.name == "attachments")
         .unwrap();
-    manager.command(geometry.id, Command::Clear).unwrap();
-    manager.command(attachments.id, Command::Clear).unwrap();
+    registry.command(geometry.id, Command::Clear).unwrap();
+    registry.command(attachments.id, Command::Clear).unwrap();
     let mut policy = paragraphs.active;
     policy.write = false;
-    manager
+    registry
         .command(paragraphs.id, Command::Configure { policy })
         .unwrap();
     document
@@ -46,7 +46,7 @@ fn expiration() {
         assert!(report.materialized > 0);
     }
     policy.write = true;
-    manager
+    registry
         .command(paragraphs.id, Command::Configure { policy })
         .unwrap();
     super::check(&document, &mut pipeline, 104);
@@ -57,18 +57,18 @@ fn expiration() {
 #[test]
 fn payloads() {
     let document = html::parse("<p>ABCDE</p>").unwrap();
-    let manager = Manager::default();
+    let registry = Registry::default();
     let config = config::Store::default();
     config.set("layout.retention", false.into());
     config.set("layout.recurrence", 0.into());
-    let mut pipeline = domengine::Pipeline::configured(fixtures::Text, &manager, config).unwrap();
+    let mut pipeline = domengine::Pipeline::configured(fixtures::Text, &registry, config).unwrap();
     let first = super::check(&document, &mut pipeline, 128);
-    let attachments = manager
+    let attachments = registry
         .inspect()
         .into_iter()
         .find(|cache| cache.name == "attachments")
         .unwrap();
-    manager.command(attachments.id, Command::Clear).unwrap();
+    registry.command(attachments.id, Command::Clear).unwrap();
     let second = super::check(&document, &mut pipeline, 128);
     assert!(pipeline.inspect().dependencies > 0);
     assert!(pipeline.inspect().computed > 0);
@@ -77,12 +77,12 @@ fn payloads() {
 
 #[test]
 fn styles() {
-    let manager = Manager::default();
+    let registry = Registry::default();
     let document = html::parse("<p id='text'>ABC</p>").unwrap();
     let subject = Subject::capture(&document, document.find("text").unwrap()).unwrap();
     let mut resolver = Resolver::managed(
         Sheet::parse("p { color: #112233; font-family: lato; }").unwrap(),
-        &manager,
+        &registry,
     )
     .unwrap();
     let original = resolver
@@ -102,8 +102,8 @@ fn styles() {
     assert_eq!(cached.typography.font.families.as_ref(), ["lato"]);
     resolver.replace(Sheet::parse("p { color: #445566; font-family: toy; }").unwrap());
     let replacement = resolver.resolve(subject, Inherited::default()).unwrap();
-    for cache in manager.inspect() {
-        manager.command(cache.id, Command::Destroy).unwrap();
+    for cache in registry.inspect() {
+        registry.command(cache.id, Command::Destroy).unwrap();
     }
     resolver.close();
     assert_eq!(original.color, 0x112233);
@@ -119,9 +119,9 @@ fn analysis() {
     let document =
         html::parse("<div style='overflow-wrap: anywhere;'><p>ABCDE</p><p>FGHIJ</p></div>")
             .unwrap();
-    let manager = Manager::default();
+    let registry = Registry::default();
     let config = config::Store::default();
-    let mut pipeline = Pipeline::configured(fixtures::Text, &manager, config.clone()).unwrap();
+    let mut pipeline = Pipeline::configured(fixtures::Text, &registry, config.clone()).unwrap();
     let mut capture = Capture::new(Resolver::new(Sheet::default()));
     let original = capture
         .update(&document, |input| {
@@ -237,10 +237,10 @@ fn pipeline() {
     use graphics::shared::{Backend, Cpu, Frame, Scene, Visual};
 
     let document = html::parse("<div><p>ABC</p><p>DEF</p></div>").unwrap();
-    let manager = Manager::default();
+    let registry = Registry::default();
     let input = domengine::Input::capture(&document, &Sheet::default()).unwrap();
-    let mut pipeline = domengine::Pipeline::managed(fixtures::Text, &manager).unwrap();
-    let mut painter = domengine::Painter::managed(&manager).unwrap();
+    let mut pipeline = domengine::Pipeline::managed(fixtures::Text, &registry).unwrap();
+    let mut painter = domengine::Painter::managed(&registry).unwrap();
     let layout = pipeline.build(&input, super::constraints(64)).unwrap();
     let lifetime = layout.lifetime();
     let items = painter.build(&layout).unwrap();
@@ -267,9 +267,9 @@ fn generation() {
     use domengine::{Capture, Pipeline, style::Resolver};
 
     let mut document = html::parse("<div><p id='text'>ABC</p><p>DEF</p></div>").unwrap();
-    let manager = Manager::default();
-    let mut capture = Capture::new(Resolver::managed(Sheet::default(), &manager).unwrap());
-    let mut pipeline = Pipeline::managed(fixtures::Text, &manager).unwrap();
+    let registry = Registry::default();
+    let mut capture = Capture::new(Resolver::managed(Sheet::default(), &registry).unwrap());
+    let mut pipeline = Pipeline::managed(fixtures::Text, &registry).unwrap();
     let first = capture
         .update(&document, |input| {
             pipeline.build(input, super::constraints(64))

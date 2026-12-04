@@ -8,7 +8,8 @@ pub struct Comparison {
     schema: u32,
     binary: String,
     unit: String,
-    changeunit: String,
+    #[serde(rename = "changeunit")]
+    basis: String,
     platform: String,
     policies: [Policy; 2],
     summaries: Vec<Summary>,
@@ -71,7 +72,8 @@ struct Metrics {
     delta: u64,
     materialized: u64,
     copied: u64,
-    cachebytes: u64,
+    #[serde(rename = "cachebytes")]
+    bytes: u64,
     entries: u64,
     charged: u64,
     nodes: u64,
@@ -81,8 +83,10 @@ struct Metrics {
     images: u64,
     minimums: u64,
     windowed: u64,
-    windowpeak: u64,
-    windowbytes: u64,
+    #[serde(rename = "windowpeak")]
+    occupancy: u64,
+    #[serde(rename = "windowbytes")]
+    residency: u64,
     hits: u64,
     computed: u64,
     planned: u64,
@@ -93,7 +97,8 @@ struct Change {
     elapsed: Option<i64>,
     capture: Option<i64>,
     measurement: Option<i64>,
-    cachebytes: Option<i64>,
+    #[serde(rename = "cachebytes")]
+    bytes: Option<i64>,
     copied: Option<i64>,
 }
 
@@ -139,7 +144,7 @@ pub fn run(
         schema: 1,
         binary: fingerprint(binary)?,
         unit: "nanoseconds".into(),
-        changeunit: "basispoints".into(),
+        basis: "basispoints".into(),
         platform: format!("{} {}", platform.0, platform.1),
         policies,
         summaries,
@@ -196,7 +201,7 @@ fn summarize(observations: &[Observation]) -> Vec<Summary> {
                 elapsed: ratio(baseline.elapsed, candidate.elapsed),
                 capture: ratio(baseline.capture, candidate.capture),
                 measurement: ratio(baseline.measurement, candidate.measurement),
-                cachebytes: ratio(baseline.cachebytes, candidate.cachebytes),
+                bytes: ratio(baseline.bytes, candidate.bytes),
                 copied: ratio(baseline.copied, candidate.copied),
             };
             Summary {
@@ -227,7 +232,7 @@ fn metrics(samples: &[&Sample]) -> Metrics {
                 .map(|sample| sample.traffic.materialized as u64),
         ),
         copied: median(samples.iter().map(|sample| sample.traffic.copied as u64)),
-        cachebytes: median(samples.iter().map(|sample| sample.report.bytes as u64)),
+        bytes: median(samples.iter().map(|sample| sample.report.bytes as u64)),
         entries: median(samples.iter().map(|sample| sample.report.entries as u64)),
         charged: median(samples.iter().map(|sample| sample.report.charged as u64)),
         nodes: median(
@@ -261,12 +266,8 @@ fn metrics(samples: &[&Sample]) -> Metrics {
                 .map(|sample| sample.report.operations.minimums as u64),
         ),
         windowed: median(samples.iter().map(|sample| sample.report.windowed as u64)),
-        windowpeak: median(samples.iter().map(|sample| sample.report.windowpeak as u64)),
-        windowbytes: median(
-            samples
-                .iter()
-                .map(|sample| sample.report.windowbytes as u64),
-        ),
+        occupancy: median(samples.iter().map(|sample| sample.report.occupancy as u64)),
+        residency: median(samples.iter().map(|sample| sample.report.residency as u64)),
         hits: median(samples.iter().map(|sample| sample.report.hits as u64)),
         computed: median(samples.iter().map(|sample| sample.report.computed as u64)),
         planned: median(samples.iter().map(|sample| sample.report.planned as u64)),

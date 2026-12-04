@@ -1,6 +1,6 @@
 use super::{Capture, Harness, Input, Pipeline, Sheet, Text, constraints, html, pixels};
 use domengine::layout::{Edge, Relation};
-use shared::cache::{Command, Manager};
+use shared::cache::{Command, Registry};
 
 #[test]
 fn inference() {
@@ -38,12 +38,12 @@ fn dependencies() {
     let sheet = Sheet::parse(".boundary { height:32px; contain:size layout paint; } p { height:16px; contain:size layout paint; }").unwrap();
     let input = Input::capture(&document, &sheet).unwrap();
     let [a, b, x, y] = ["a", "b", "x", "y"].map(|id| document.find(id).unwrap());
-    let manager = Manager::default();
+    let registry = Registry::default();
     let config = config::Store::default();
     config.set("layout.retention", false.into());
     config.set("layout.impact", true.into());
     config.set("layout.recurrence", 0.into());
-    let mut engine = Pipeline::configured(Text, &manager, config.clone()).unwrap();
+    let mut engine = Pipeline::configured(Text, &registry, config.clone()).unwrap();
     let mut reference = Pipeline::new(Text);
     reference.enable(false);
     let mut rejected = 0;
@@ -70,8 +70,8 @@ fn dependencies() {
         assert_eq!(engine.inspect().hits, 1);
     }
     assert!(rejected > 0);
-    for cache in manager.inspect() {
-        manager.command(cache.id, Command::Clear).unwrap();
+    for cache in registry.inspect() {
+        registry.command(cache.id, Command::Clear).unwrap();
     }
     engine.demand(Some([a].into()));
     reference.demand(Some([a].into()));

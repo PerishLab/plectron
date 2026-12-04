@@ -1,10 +1,10 @@
-use super::{Guid, Handle, Hresult, pipeline, types};
+use super::{Guid, Handle, Hresult, descriptors, pipeline};
 use std::ffi::c_void;
 
 type Slot = *const c_void;
 
 #[repr(C)]
-pub struct Unknown {
+pub struct Interface {
     pub query: unsafe extern "system" fn(*mut c_void, *const Guid, *mut *mut c_void) -> Hresult,
     pub add: unsafe extern "system" fn(*mut c_void) -> u32,
     pub release: unsafe extern "system" fn(*mut c_void) -> u32,
@@ -12,21 +12,21 @@ pub struct Unknown {
 
 #[repr(C)]
 pub struct Blob {
-    pub base: Unknown,
+    pub base: Interface,
     pub pointer: unsafe extern "system" fn(*mut c_void) -> *const c_void,
     pub size: unsafe extern "system" fn(*mut c_void) -> usize,
 }
 
 #[repr(C)]
 pub struct Adapter {
-    pub base: Unknown,
+    pub base: Interface,
     pub pad: [Slot; 7],
-    pub desc: unsafe extern "system" fn(*mut c_void, *mut types::Adapter) -> Hresult,
+    pub desc: unsafe extern "system" fn(*mut c_void, *mut descriptors::Adapter) -> Hresult,
 }
 
 #[repr(C)]
 pub struct Factory4 {
-    pub base: Unknown,
+    pub base: Interface,
     pub pad0: [Slot; 5],
     pub associate: unsafe extern "system" fn(*mut c_void, Handle, u32) -> Hresult,
     pub pad1: [Slot; 3],
@@ -36,7 +36,7 @@ pub struct Factory4 {
         *mut c_void,
         *mut c_void,
         Handle,
-        *const types::Chain,
+        *const descriptors::Chain,
         *const c_void,
         *mut c_void,
         *mut *mut c_void,
@@ -47,7 +47,7 @@ pub struct Factory4 {
 
 #[repr(C)]
 pub struct Chain {
-    pub base: Unknown,
+    pub base: Interface,
     pub pad0: [Slot; 5],
     pub present: unsafe extern "system" fn(*mut c_void, u32, u32) -> Hresult,
     pub buffer:
@@ -55,7 +55,7 @@ pub struct Chain {
     pub pad1: [Slot; 3],
     pub resize: unsafe extern "system" fn(*mut c_void, u32, u32, u32, u32, u32) -> Hresult,
     pub pad2: [Slot; 2],
-    pub stats: unsafe extern "system" fn(*mut c_void, *mut types::Stats) -> Hresult,
+    pub stats: unsafe extern "system" fn(*mut c_void, *mut descriptors::Stats) -> Hresult,
     pub count: unsafe extern "system" fn(*mut c_void, *mut u32) -> Hresult,
     pub pad3: [Slot; 18],
     pub index: unsafe extern "system" fn(*mut c_void) -> u32,
@@ -71,11 +71,11 @@ pub struct Factory6 {
 
 #[repr(C)]
 pub struct Device {
-    pub base: Unknown,
+    pub base: Interface,
     pub pad0: [Slot; 5],
     pub queue: unsafe extern "system" fn(
         *mut c_void,
-        *const types::Queue,
+        *const descriptors::Queue,
         *const Guid,
         *mut *mut c_void,
     ) -> Hresult,
@@ -100,7 +100,7 @@ pub struct Device {
     pub feature: Slot,
     pub heap: unsafe extern "system" fn(
         *mut c_void,
-        *const types::Heap,
+        *const descriptors::Heap,
         *const Guid,
         *mut *mut c_void,
     ) -> Hresult,
@@ -114,25 +114,35 @@ pub struct Device {
         *mut *mut c_void,
     ) -> Hresult,
     pub cbv: Slot,
-    pub srv: unsafe extern "system" fn(*mut c_void, *mut c_void, *const types::Shader, types::Cpu),
+    pub srv: unsafe extern "system" fn(
+        *mut c_void,
+        *mut c_void,
+        *const descriptors::Shader,
+        descriptors::Cpu,
+    ),
     pub uav: Slot,
-    pub rtv: unsafe extern "system" fn(*mut c_void, *mut c_void, *const types::Target, types::Cpu),
+    pub rtv: unsafe extern "system" fn(
+        *mut c_void,
+        *mut c_void,
+        *const descriptors::Target,
+        descriptors::Cpu,
+    ),
     pub pad1: [Slot; 4],
     pub allocation: unsafe extern "system" fn(
         *mut c_void,
-        *mut types::Allocation,
+        *mut descriptors::Allocation,
         u32,
         u32,
-        *const types::Resource,
-    ) -> *mut types::Allocation,
+        *const descriptors::Resource,
+    ) -> *mut descriptors::Allocation,
     pub custom: Slot,
     pub resource: unsafe extern "system" fn(
         *mut c_void,
-        *const types::Props,
+        *const descriptors::Props,
         u32,
-        *const types::Resource,
+        *const descriptors::Resource,
         u32,
-        *const types::Clear,
+        *const descriptors::Clear,
         *const Guid,
         *mut *mut c_void,
     ) -> Hresult,
@@ -143,7 +153,7 @@ pub struct Device {
     pub footprints: Slot,
     pub query: unsafe extern "system" fn(
         *mut c_void,
-        *const types::Query,
+        *const descriptors::Query,
         *const Guid,
         *mut *mut c_void,
     ) -> Hresult,
@@ -151,7 +161,7 @@ pub struct Device {
 
 #[repr(C)]
 pub struct Queue {
-    pub base: Unknown,
+    pub base: Interface,
     pub pad0: [Slot; 7],
     pub execute: unsafe extern "system" fn(*mut c_void, u32, *const *mut c_void),
     pub pad1: [Slot; 3],
@@ -162,56 +172,61 @@ pub struct Queue {
 
 #[repr(C)]
 pub struct List {
-    pub base: Unknown,
+    pub base: Interface,
     pub pad0: [Slot; 6],
     pub close: unsafe extern "system" fn(*mut c_void) -> Hresult,
     pub reset: unsafe extern "system" fn(*mut c_void, *mut c_void, *mut c_void) -> Hresult,
-    pub clearstate: Slot,
+    pub clear: Slot,
     pub draw: unsafe extern "system" fn(*mut c_void, u32, u32, u32, u32),
     pub pad1: [Slot; 2],
-    pub copybuffer: unsafe extern "system" fn(*mut c_void, *mut c_void, u64, *mut c_void, u64, u64),
-    pub copytexture: unsafe extern "system" fn(
+    pub transfer: unsafe extern "system" fn(*mut c_void, *mut c_void, u64, *mut c_void, u64, u64),
+    pub blit: unsafe extern "system" fn(
         *mut c_void,
-        *const types::Location,
+        *const descriptors::Location,
         u32,
         u32,
         u32,
-        *const types::Location,
+        *const descriptors::Location,
         *const c_void,
     ),
-    pub copyresource: unsafe extern "system" fn(*mut c_void, *mut c_void, *mut c_void),
+    pub copy: unsafe extern "system" fn(*mut c_void, *mut c_void, *mut c_void),
     pub pad2: [Slot; 2],
     pub topology: unsafe extern "system" fn(*mut c_void, u32),
-    pub viewports: unsafe extern "system" fn(*mut c_void, u32, *const types::Viewport),
-    pub scissors: unsafe extern "system" fn(*mut c_void, u32, *const types::Scissor),
+    pub viewports: unsafe extern "system" fn(*mut c_void, u32, *const descriptors::Viewport),
+    pub scissors: unsafe extern "system" fn(*mut c_void, u32, *const descriptors::Scissor),
     pub pad3: [Slot; 2],
     pub pipeline: unsafe extern "system" fn(*mut c_void, *mut c_void),
-    pub barrier: unsafe extern "system" fn(*mut c_void, u32, *const types::Barrier),
+    pub barrier: unsafe extern "system" fn(*mut c_void, u32, *const descriptors::Barrier),
     pub bundle: Slot,
     pub heaps: unsafe extern "system" fn(*mut c_void, u32, *const *mut c_void),
-    pub comproot: Slot,
+    pub compute: Slot,
     pub root: unsafe extern "system" fn(*mut c_void, *mut c_void),
-    pub comptable: Slot,
-    pub table: unsafe extern "system" fn(*mut c_void, u32, types::Gpu),
+    pub bindings: Slot,
+    pub table: unsafe extern "system" fn(*mut c_void, u32, descriptors::Gpu),
     pub pad4: [Slot; 3],
     pub constants: unsafe extern "system" fn(*mut c_void, u32, u32, *const c_void, u32),
     pub pad5: [Slot; 3],
     pub srv: unsafe extern "system" fn(*mut c_void, u32, u64),
     pub pad6: [Slot; 5],
-    pub targets:
-        unsafe extern "system" fn(*mut c_void, u32, *const types::Cpu, i32, *const types::Cpu),
-    pub cleardepth: Slot,
+    pub targets: unsafe extern "system" fn(
+        *mut c_void,
+        u32,
+        *const descriptors::Cpu,
+        i32,
+        *const descriptors::Cpu,
+    ),
+    pub depth: Slot,
     pub clearrtv:
-        unsafe extern "system" fn(*mut c_void, types::Cpu, *const f32, u32, *const c_void),
+        unsafe extern "system" fn(*mut c_void, descriptors::Cpu, *const f32, u32, *const c_void),
     pub pad7: [Slot; 4],
-    pub endquery: unsafe extern "system" fn(*mut c_void, *mut c_void, u32, u32),
+    pub stamp: unsafe extern "system" fn(*mut c_void, *mut c_void, u32, u32),
     pub resolve:
         unsafe extern "system" fn(*mut c_void, *mut c_void, u32, u32, u32, *mut c_void, u64),
 }
 
 #[repr(C)]
 pub struct Fence {
-    pub base: Unknown,
+    pub base: Interface,
     pub pad0: [Slot; 5],
     pub completed: unsafe extern "system" fn(*mut c_void) -> u64,
     pub event: unsafe extern "system" fn(*mut c_void, u64, Handle) -> Hresult,
@@ -219,23 +234,28 @@ pub struct Fence {
 
 #[repr(C)]
 pub struct Heap {
-    pub base: Unknown,
+    pub base: Interface,
     pub pad0: [Slot; 6],
-    pub cpustart: unsafe extern "system" fn(*mut c_void, *mut types::Cpu) -> *mut types::Cpu,
-    pub gpustart: unsafe extern "system" fn(*mut c_void, *mut types::Gpu) -> *mut types::Gpu,
+    pub cpustart:
+        unsafe extern "system" fn(*mut c_void, *mut descriptors::Cpu) -> *mut descriptors::Cpu,
+    pub gpustart:
+        unsafe extern "system" fn(*mut c_void, *mut descriptors::Gpu) -> *mut descriptors::Gpu,
 }
 
 #[repr(C)]
 pub struct Resource {
-    pub base: Unknown,
+    pub base: Interface,
     pub pad0: [Slot; 5],
     pub map: unsafe extern "system" fn(
         *mut c_void,
         u32,
-        *const types::Range,
+        *const descriptors::Range,
         *mut *mut c_void,
     ) -> Hresult,
-    pub unmap: unsafe extern "system" fn(*mut c_void, u32, *const types::Range),
-    pub desc: unsafe extern "system" fn(*mut c_void, *mut types::Resource) -> *mut types::Resource,
+    pub unmap: unsafe extern "system" fn(*mut c_void, u32, *const descriptors::Range),
+    pub desc: unsafe extern "system" fn(
+        *mut c_void,
+        *mut descriptors::Resource,
+    ) -> *mut descriptors::Resource,
     pub address: unsafe extern "system" fn(*mut c_void) -> u64,
 }

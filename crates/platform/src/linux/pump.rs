@@ -8,7 +8,7 @@ impl<E> Desktop<E> {
         if request != Mapping::KEYBOARD {
             return Ok(());
         }
-        let (first, columns, keysyms) = self.connection.keymap()?;
+        let (first, columns, keysyms) = self.connection.keyboard()?;
         for window in self.windows.values() {
             window.remap(first, columns, keysyms.clone())?;
         }

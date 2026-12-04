@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 struct Signal {
-    runloop: CFRetained<CFRunLoop>,
+    events: CFRetained<CFRunLoop>,
     source: CFRetained<CFRunLoopSource>,
 }
 
@@ -24,7 +24,7 @@ pub(super) struct Events {
 
 impl Events {
     pub fn new() -> Result<Self, Error> {
-        let runloop = CFRunLoop::main().ok_or_else(|| Error("main run loop unavailable".into()))?;
+        let events = CFRunLoop::main().ok_or_else(|| Error("main run loop unavailable".into()))?;
         let mut context = CFRunLoopSourceContext {
             version: 0,
             info: std::ptr::null_mut(),
@@ -39,9 +39,9 @@ impl Events {
         };
         let source = unsafe { CFRunLoopSource::new(None, 0, &mut context) }
             .ok_or_else(|| Error("run loop source unavailable".into()))?;
-        runloop.add_source(Some(&source), unsafe { kCFRunLoopCommonModes });
+        events.add_source(Some(&source), unsafe { kCFRunLoopCommonModes });
         Ok(Self {
-            signal: Arc::new(Signal { runloop, source }),
+            signal: Arc::new(Signal { events, source }),
         })
     }
 
@@ -49,7 +49,7 @@ impl Events {
         let signal = self.signal.clone();
         shared::Notify::new(move || {
             signal.source.signal();
-            signal.runloop.wake_up();
+            signal.events.wake_up();
         })
     }
 
@@ -67,7 +67,7 @@ impl Events {
 impl Drop for Events {
     fn drop(&mut self) {
         self.signal
-            .runloop
+            .events
             .remove_source(Some(&self.signal.source), unsafe { kCFRunLoopCommonModes });
         self.signal.source.invalidate();
     }

@@ -1,50 +1,50 @@
-use super::{Context, Parser, Rejection};
+use super::{Environment, Parser, Rejection};
 use crate::syntax::{Function, Parameter, Parameters, Statement};
 
 impl Parser {
     pub(super) fn parameters(&mut self) -> Result<Parameters, Rejection> {
         self.expect("(")?;
-        let mut params = Parameters::default();
+        let mut parameters = Parameters::default();
         while !self.eat(")") {
             let rest = self.eat("...");
             let name = self.name()?;
-            if params.names().any(|previous| previous == &name) {
+            if parameters.names().any(|previous| previous == &name) {
                 return Err(self.fault("duplicate parameter"));
             }
             if rest {
                 self.expect(")")?;
-                params.rest = Some(name);
-                return Ok(params);
+                parameters.rest = Some(name);
+                return Ok(parameters);
             }
             let initializer = if self.eat("=") {
                 Some(self.initializing()?)
             } else {
                 None
             };
-            params.items.push(Parameter { name, initializer });
+            parameters.items.push(Parameter { name, initializer });
             if self.eat(")") {
                 break;
             }
             self.expect(",")?;
         }
-        Ok(params)
+        Ok(parameters)
     }
 
-    pub(super) fn function(&mut self, context: Context) -> Result<Function, Rejection> {
+    pub(super) fn function(&mut self, context: Environment) -> Result<Function, Rejection> {
         let awaiting = self.asynchronous;
         self.asynchronous = false;
-        let previous = self.context;
-        self.context = context;
+        let previous = self.environment;
+        self.environment = context;
         let result = self.definition();
-        self.context = previous;
+        self.environment = previous;
         self.asynchronous = awaiting;
         result
     }
 
     fn definition(&mut self) -> Result<Function, Rejection> {
-        let params = self.parameters()?;
+        let parameters = self.parameters()?;
         let body = self.activation(false)?;
-        finish(params, body)
+        finish(parameters, body)
     }
 
     pub(super) fn activation(&mut self, concise: bool) -> Result<Vec<Statement>, Rejection> {
@@ -66,11 +66,11 @@ impl Parser {
     }
 }
 
-pub(super) fn finish(params: Parameters, body: Vec<Statement>) -> Result<Function, Rejection> {
-    let names = params.names().cloned().collect::<Vec<_>>();
+pub(super) fn finish(parameters: Parameters, body: Vec<Statement>) -> Result<Function, Rejection> {
+    let names = parameters.names().cloned().collect::<Vec<_>>();
     super::validate(&body, &names)?;
     Ok(Function {
-        params: params.into(),
+        parameters: parameters.into(),
         body: body.into(),
         asynchronous: false,
     })

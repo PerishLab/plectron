@@ -57,7 +57,7 @@ impl Engine {
         entry.report.id = slot;
         entry.report.calls = entry.report.calls.saturating_add(1);
         let ready = match self.jit.mode {
-            Mode::Off => false,
+            Mode::Interpreter => false,
             Mode::Eager => true,
             Mode::Hot(count) => entry.report.calls >= count.max(1),
         };

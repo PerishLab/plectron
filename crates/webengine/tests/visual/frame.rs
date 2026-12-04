@@ -37,7 +37,7 @@ fn composition() {
     let first = page.frame().unwrap();
     page.acknowledge(first.id()).unwrap();
     let before = page.inspect();
-    let retained = page.hit(8, 8);
+    let retained = page.locate(8, 8);
     page.scroll(32).unwrap();
     let next = page.frame().unwrap();
     assert_eq!(first.scene().id(), next.scene().id());
@@ -51,7 +51,7 @@ fn composition() {
     page.acknowledge(next.id()).unwrap();
     page.dispatch(&retained).unwrap();
     assert_eq!(page.messages(), ["a"]);
-    page.dispatch(&page.hit(8, 8)).unwrap();
+    page.dispatch(&page.locate(8, 8)).unwrap();
     assert_eq!(page.messages(), ["b"]);
     assert_eq!(page.inspect().shown.unwrap().offset(0), 32);
     let image = Cpu.render(&next).unwrap();

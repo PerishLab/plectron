@@ -72,7 +72,8 @@ pub struct Rendering {
     pub preparation: u64,
     pub submission: u64,
     pub completion: u64,
-    pub readback: u64,
+    #[serde(rename = "readback")]
+    pub transfer: u64,
     pub gpu: Option<u64>,
     pub builds: u64,
     pub uploads: Option<u64>,

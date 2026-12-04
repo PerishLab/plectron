@@ -115,7 +115,7 @@ fn execute(mut args: Vec<String>) -> Result<()> {
         ["scenario", id, mode, size, backend] => scenario([id, mode, size, backend], "{}"),
         ["scenario", id, mode, size, backend, config] => scenario([id, mode, size, backend], config),
         #[cfg(unix)]
-        ["channel"] => print(&spec::benchmark::channel::run(spec::benchmark::channel::Context {
+        ["channel"] => print(&spec::benchmark::channel::run(spec::benchmark::channel::Trial {
             executable: std::env::current_exe().map_err(|error| error.to_string())?,
             temporary: std::env::temp_dir(),
             platform: format!("{} {}", HOST.0, HOST.1),
@@ -160,9 +160,9 @@ fn execute(mut args: Vec<String>) -> Result<()> {
             let mut limits = names.iter().zip(limits).map(|(name, value)| number(name, value));
             layout(limits.next().transpose()?, limits.next().transpose()?, limits.next().transpose()?)
         }
-        ["layout-compare", baseline, candidate] => layoutcompare(baseline, candidate),
-        ["layout-cause", scenario, policy] => layoutcause(scenario, policy, false),
-        ["layout-cause", scenario, policy, "--events"] => layoutcause(scenario, policy, true),
+        ["layout-compare", baseline, candidate] => contrast(baseline, candidate),
+        ["layout-cause", scenario, policy] => diagnose(scenario, policy, false),
+        ["layout-cause", scenario, policy, "--events"] => diagnose(scenario, policy, true),
         ["benchmark"] => print(&spec::benchmark::run(HOST)?),
         ["budget"] => print(&budget::measure(&spec::root(), Profile::load()?)?),
         ["profile"] => print(Profile::load()?),
@@ -213,7 +213,7 @@ fn layout(pages: Option<usize>, admission: Option<usize>, recurrence: Option<usi
     )?)
 }
 
-fn layoutcompare(baseline: &str, candidate: &str) -> Result<()> {
+fn contrast(baseline: &str, candidate: &str) -> Result<()> {
     let parse =
         |value| serde_json::from_str(value).map_err(|error| format!("layout policy: {error}"));
     let baseline = parse(baseline)?;
@@ -226,7 +226,7 @@ fn layoutcompare(baseline: &str, candidate: &str) -> Result<()> {
     )?)
 }
 
-fn layoutcause(scenario: &str, policy: &str, events: bool) -> Result<()> {
+fn diagnose(scenario: &str, policy: &str, events: bool) -> Result<()> {
     let policy = serde_json::from_str(policy).map_err(|error| format!("layout policy: {error}"))?;
     print(&spec::benchmark::layout::diagnosis::run(
         scenario, policy, events,

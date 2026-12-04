@@ -1,7 +1,7 @@
 mod dispatch;
 mod frame;
 mod identity;
-mod present;
+mod presentation;
 mod sighting;
 
 use super::{
@@ -9,7 +9,7 @@ use super::{
     viewport::View,
 };
 use crate::shared::{Event, Image, Window as Options};
-use present::{Present, Target};
+use presentation::{Presentation, Target};
 use sighting::Sightings;
 use std::rc::Rc;
 use std::time::Instant;
@@ -30,7 +30,7 @@ pub(super) struct Window {
     view: View,
     queue: Queue,
     extent: (u16, u16),
-    present: Present,
+    present: Presentation,
     pub(super) timing: Timing,
     sightings: Sightings,
     mapped: bool,
@@ -61,7 +61,7 @@ impl Window {
             )
             .background_pixel(connection.black)
             .border_pixel(connection.black)
-            .colormap(connection.colormap);
+            .colormap(connection.palette);
         connection
             .conn
             .create_window(
@@ -105,7 +105,7 @@ impl Window {
             .map_err(error)?
             .check()
             .map_err(error)?;
-        let (first, columns, keysyms) = connection.keymap()?;
+        let (first, columns, keysyms) = connection.keyboard()?;
         queue.remap(first, columns, keysyms)?;
         let timing = Timing::new(&connection, xid)?;
         let native = timing.native();
@@ -117,7 +117,7 @@ impl Window {
             view,
             queue,
             extent: (width, height),
-            present: Present::new(
+            present: Presentation::new(
                 connection,
                 Target {
                     window: xid,

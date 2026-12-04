@@ -7,7 +7,7 @@ pub mod operation;
 mod publication;
 mod timing;
 use crate::resource::Provider;
-use crate::{Display, Fault, Hit, Snapshot};
+use crate::{Display, Fault, Snapshot, Target};
 pub(crate) use content::{Candidate, Content};
 pub use demand::Relevance;
 use domengine::Extent;
@@ -160,7 +160,7 @@ impl Page {
             self.content.evaluate(source)
         })
     }
-    pub fn dispatch(&mut self, hit: &Hit) -> Result<(), Fault> {
+    pub fn dispatch(&mut self, hit: &Target) -> Result<(), Fault> {
         self.notify()?;
         if let Some(node) = hit.node() {
             let document = &self.content.runtime()?.addons().document;
@@ -173,10 +173,10 @@ impl Page {
         }
         self.content.target(hit.node())
     }
-    pub fn transition(&mut self, from: Option<&Hit>, to: Option<&Hit>) -> Result<(), Fault> {
+    pub fn transition(&mut self, from: Option<&Target>, to: Option<&Target>) -> Result<(), Fault> {
         self.notify()?;
         self.content
-            .transition(from.and_then(Hit::node), to.and_then(Hit::node))?;
+            .transition(from.and_then(Target::node), to.and_then(Target::node))?;
         self.render()
     }
     pub fn click(&mut self, x: usize, y: usize) -> Result<(), Fault> {

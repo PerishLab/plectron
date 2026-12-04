@@ -1,5 +1,5 @@
 mod children;
-use super::{Element, Input, Update, damage::Damage, element::Context};
+use super::{Element, Input, Update, damage::Damage, element::Ancestry};
 use crate::{
     Document, Fault, Node, Sheet,
     style::{Inherited, Resolver, Subject, animation::Animations},
@@ -255,7 +255,7 @@ impl Build<'_> {
         let element = Element::finish(
             self.document,
             node,
-            Context {
+            Ancestry {
                 style,
                 inherited,
                 previous,

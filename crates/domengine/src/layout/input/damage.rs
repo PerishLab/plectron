@@ -113,7 +113,7 @@ impl Damage {
         for change in changes {
             if let Fact::Attribute {
                 node,
-                name: Attribute::Src,
+                name: Attribute::Source,
             } = change.fact
             {
                 if matches!(&document.entry(node)?.kind, crate::Kind::Element(tag) if tag == "img")
@@ -194,7 +194,7 @@ impl Damage {
                 self.nodes.extend(from.into_iter().chain(to));
             }
             Fact::Attribute {
-                name: Attribute::Src | Attribute::Href | Attribute::Rel,
+                name: Attribute::Source | Attribute::Href | Attribute::Rel,
                 ..
             } => (),
         }

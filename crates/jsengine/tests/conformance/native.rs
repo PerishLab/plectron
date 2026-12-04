@@ -1,7 +1,7 @@
 use jsengine::{Addons, Engine, Failure, Fault, Value};
 use std::collections::BTreeMap;
 
-pub struct Bare;
+pub struct Host;
 
 #[test]
 fn derivation() {
@@ -26,21 +26,21 @@ fn invocation() {
         engine
             .execute(
                 "const f = function (x) { return this.base + x; }; f.call({base: 40}, 2);",
-                &mut Bare
+                &mut Host
             )
             .unwrap(),
         Value::Number(42.0)
     );
-    assert_eq!(engine.execute("let caught = false; try { f.call.call({}, null); } catch (error) { caught = error instanceof TypeError; } caught;", &mut Bare).unwrap(), Value::Boolean(true));
+    assert_eq!(engine.execute("let caught = false; try { f.call.call({}, null); } catch (error) { caught = error instanceof TypeError; } caught;", &mut Host).unwrap(), Value::Boolean(true));
     assert_eq!(
         engine
-            .execute("const arrow = () => this; arrow.call({});", &mut Bare)
+            .execute("const arrow = () => this; arrow.call({});", &mut Host)
             .unwrap(),
         Value::Undefined
     );
 }
 
-impl Addons for Bare {
+impl Addons for Host {
     fn call(
         &mut self,
         _: &mut Engine,
@@ -79,11 +79,11 @@ impl Addons for Echo {
 fn bare() {
     let mut engine = Engine::default();
     for source in ["platform;", "console;", "surface;"] {
-        let failure = engine.execute(source, &mut Bare).unwrap_err();
+        let failure = engine.execute(source, &mut Host).unwrap_err();
         assert!(engine.diagnostic(&failure).0.contains("unknown binding"));
     }
     assert_eq!(
-        engine.execute("2 + 3;", &mut Bare).unwrap(),
+        engine.execute("2 + 3;", &mut Host).unwrap(),
         Value::Number(5.0)
     );
 }
@@ -110,18 +110,18 @@ fn callback() {
     let callback = engine
         .execute(
             "let n = 0; (function (step) { n = n + step; return n; });",
-            &mut Bare,
+            &mut Host,
         )
         .unwrap();
     assert_eq!(
         engine
-            .call(callback.clone(), vec![Value::Number(2.0)], &mut Bare)
+            .call(callback.clone(), vec![Value::Number(2.0)], &mut Host)
             .unwrap(),
         Value::Number(2.0)
     );
     assert_eq!(
         engine
-            .call(callback, vec![Value::Number(3.0)], &mut Bare)
+            .call(callback, vec![Value::Number(3.0)], &mut Host)
             .unwrap(),
         Value::Number(5.0)
     );
@@ -131,9 +131,9 @@ fn callback() {
 fn ownership() {
     let mut source = Engine::default();
     let mut target = Engine::default();
-    let object = source.execute("({x: 1});", &mut Bare).unwrap();
+    let object = source.execute("({x: 1});", &mut Host).unwrap();
     let callback = source
-        .execute("(function () { return 1; });", &mut Bare)
+        .execute("(function () { return 1; });", &mut Host)
         .unwrap();
     let native = source.native(7);
     for value in [object, callback, native] {
@@ -144,12 +144,12 @@ fn ownership() {
                 .object(BTreeMap::from([("foreign".into(), value.clone())]))
                 .is_err()
         );
-        assert!(target.call(value, Vec::new(), &mut Bare).is_err());
+        assert!(target.call(value, Vec::new(), &mut Host).is_err());
     }
-    let number = source.execute("42;", &mut Bare).unwrap();
+    let number = source.execute("42;", &mut Host).unwrap();
     target.register("copied", number).unwrap();
     assert_eq!(
-        target.execute("copied;", &mut Bare).unwrap(),
+        target.execute("copied;", &mut Host).unwrap(),
         Value::Number(42.0)
     );
 }
@@ -157,16 +157,16 @@ fn ownership() {
 #[test]
 fn handles() {
     let mut engine = Engine::default();
-    let value = engine.execute("(function () {});", &mut Bare).unwrap();
+    let value = engine.execute("(function () {});", &mut Host).unwrap();
     engine
         .set(&value, "tag", Value::Text("function".into()))
         .unwrap();
     engine.register("callback", value).unwrap();
     assert_eq!(
-        engine.execute("callback.tag;", &mut Bare).unwrap(),
+        engine.execute("callback.tag;", &mut Host).unwrap(),
         Value::Text("function".into())
     );
-    let callback = engine.execute("callback;", &mut Bare).unwrap();
+    let callback = engine.execute("callback;", &mut Host).unwrap();
     engine.callable(&callback).unwrap();
     assert!(engine.register("undefined", Value::Null).is_err());
 }

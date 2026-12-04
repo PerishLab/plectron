@@ -12,28 +12,28 @@ use domengine::{
     Capture, Constraints, Document, Extent, Input, Layout, Pipeline, Sheet, html, style::Resolver,
 };
 use graphics::shared::{Backend, Cpu, Frame, Scene, Visual};
-use shared::cache::Manager;
+use shared::cache::Registry;
 
 struct Harness {
     document: Document,
     rules: String,
     capture: Capture,
     pipeline: Pipeline<Text>,
-    manager: Manager,
+    registry: Registry,
 }
 impl Harness {
     fn new(source: &str, rules: &str) -> Self {
-        let manager = Manager::default();
+        let registry = Registry::default();
         let config = config::Store::default();
         config.set("layout.impact", true.into());
         Self {
             document: html::parse(source).unwrap(),
             rules: rules.into(),
             capture: Capture::new(
-                Resolver::managed(Sheet::parse(rules).unwrap(), &manager).unwrap(),
+                Resolver::managed(Sheet::parse(rules).unwrap(), &registry).unwrap(),
             ),
-            pipeline: Pipeline::configured(Text, &manager, config).unwrap(),
-            manager,
+            pipeline: Pipeline::configured(Text, &registry, config).unwrap(),
+            registry,
         }
     }
     fn check(&mut self) -> Layout {
@@ -59,7 +59,7 @@ impl Harness {
         assert_eq!(report.rebuilt + report.reused, report.visited);
         for y in (0..128).step_by(8) {
             for x in (0..128).step_by(8) {
-                assert_eq!(actual.hit(x, y), expected.hit(x, y));
+                assert_eq!(actual.target(x, y), expected.target(x, y));
             }
         }
         actual

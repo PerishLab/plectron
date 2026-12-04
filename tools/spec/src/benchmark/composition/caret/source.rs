@@ -29,7 +29,7 @@ impl Case {
     pub(super) fn page(self) -> Result<Page, Fault> {
         match self.id {
             "isolated" => self.isolated(),
-            "todo" => self.todo(),
+            "todo" => self.tasks(),
             _ => Err(Fault("unknown caret workload".into())),
         }
     }
@@ -44,7 +44,7 @@ impl Case {
         ready(page)
     }
 
-    fn todo(self) -> Result<Page, Fault> {
+    fn tasks(self) -> Result<Page, Fault> {
         let mut page = Page::new("app://scenarios/todo/src/index.html", self.extent())?;
         page.load(&mut crate::scenario::Source::default())?;
         ready(page)

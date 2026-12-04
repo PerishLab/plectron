@@ -49,7 +49,7 @@ fn space(snapshot: &Snapshot, name: &str) -> u64 {
         .iter()
         .find(|node| node.attributes.get("id").is_some_and(|id| id == name))
         .unwrap();
-    let boxspace = snapshot
+    let container = snapshot
         .fragments
         .iter()
         .find(|fragment| fragment.node == Some(node.id))
@@ -58,7 +58,7 @@ fn space(snapshot: &Snapshot, name: &str) -> u64 {
     snapshot
         .spaces
         .iter()
-        .find(|mapping| mapping.parent == Some(boxspace) && mapping.range.is_some())
+        .find(|mapping| mapping.parent == Some(container) && mapping.range.is_some())
         .unwrap()
         .id
 }
@@ -73,7 +73,7 @@ fn nested() {
     let initial = page.inspect();
     let inner = space(&initial, "inner");
     let outer = space(&initial, "outer");
-    let old = page.hit(40, 130);
+    let old = page.locate(40, 130);
     assert_eq!(old.frame(), initial.frame.unwrap());
     assert_eq!(old.scene(), initial.displayed.unwrap());
     assert_eq!(page.wheel(40, 130, 40).unwrap(), Disposition::Applied);
@@ -87,7 +87,7 @@ fn nested() {
     let frame = accept(&mut page);
     page.dispatch(&old).unwrap();
     assert_eq!(page.evaluate("last;").unwrap(), "a");
-    page.dispatch(&page.hit(40, 130)).unwrap();
+    page.dispatch(&page.locate(40, 130)).unwrap();
     assert_eq!(page.evaluate("last;").unwrap(), "b");
     page.pan(frame.scene().id(), outer, 24).unwrap();
     let next = accept(&mut page);
@@ -148,9 +148,9 @@ fn clipping() {
     let inner = space(&initial, "inner");
     page.pan(initial.scene.unwrap(), inner, 56).unwrap();
     accept(&mut page);
-    page.dispatch(&page.hit(40, 110)).unwrap();
+    page.dispatch(&page.locate(40, 110)).unwrap();
     assert_eq!(page.evaluate("last;").unwrap(), "before");
-    page.dispatch(&page.hit(40, 150)).unwrap();
+    page.dispatch(&page.locate(40, 150)).unwrap();
     assert_eq!(page.evaluate("last;").unwrap(), "c");
     let revision = page.inspect().visual.revision;
     assert_eq!(page.wheel(40, 150, 1000).unwrap(), Disposition::Blocked);

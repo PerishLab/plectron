@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 
 const IDLE: Duration = Duration::from_millis(5);
 
-type Handler<Q, R> = Arc<dyn Fn(Connection, mpsc::SyncSender<Envelope<Q, R>>) + Send + Sync>;
+type Dispatch<Q, R> = Arc<dyn Fn(Connection, mpsc::SyncSender<Envelope<Q, R>>) + Send + Sync>;
 pub struct Server<Q, R> {
     pub requests: mpsc::Receiver<Envelope<Q, R>>,
     path: PathBuf,
@@ -60,7 +60,7 @@ fn serve<Q: Send + 'static, R: Send + 'static>(
     listener: Listener,
     sender: mpsc::SyncSender<Envelope<Q, R>>,
     stop: Arc<AtomicBool>,
-    handler: Handler<Q, R>,
+    handler: Dispatch<Q, R>,
 ) {
     let mut workers: Vec<Worker> = Vec::new();
     while !stop.load(Ordering::Relaxed) {
@@ -87,7 +87,7 @@ fn serve<Q: Send + 'static, R: Send + 'static>(
 fn spawn<Q: Send + 'static, R: Send + 'static>(
     stream: Socket,
     sender: mpsc::SyncSender<Envelope<Q, R>>,
-    handler: Handler<Q, R>,
+    handler: Dispatch<Q, R>,
 ) -> Result<Worker, Fault> {
     let socket = crate::transport::duplicate(&stream)?;
     let connection = Connection::new(stream)?;

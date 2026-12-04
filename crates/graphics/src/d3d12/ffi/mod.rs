@@ -1,8 +1,8 @@
 pub mod adapter;
 pub mod constants;
+pub mod descriptors;
 pub mod pipeline;
 pub mod tables;
-pub mod types;
 
 use crate::shared::Fault;
 use std::ffi::c_void;
@@ -16,18 +16,18 @@ pub type Handle = *mut c_void;
 #[repr(C)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct Guid {
-    pub first: u32,
-    pub second: u16,
-    pub third: u16,
+    pub low: u32,
+    pub middle: u16,
+    pub high: u16,
     pub tail: [u8; 8],
 }
 
 impl Guid {
-    pub const fn new(first: u32, second: u16, third: u16, tail: [u8; 8]) -> Self {
+    pub const fn new(low: u32, middle: u16, high: u16, tail: [u8; 8]) -> Self {
         Self {
-            first,
-            second,
-            third,
+            low,
+            middle,
+            high,
             tail,
         }
     }
@@ -57,7 +57,7 @@ impl Com {
         let mut out = std::ptr::null_mut();
         // SAFETY: QueryInterface occupies slot 0 of every COM vtable.
         let hr = unsafe {
-            let table = self.vtable::<tables::Unknown>();
+            let table = self.vtable::<tables::Interface>();
             (table.query)(self.raw(), iid, &mut out)
         };
         if hr < 0 {
@@ -72,7 +72,7 @@ impl Clone for Com {
     fn clone(&self) -> Self {
         // SAFETY: AddRef occupies slot 1 of every COM vtable.
         unsafe {
-            let table = self.vtable::<tables::Unknown>();
+            let table = self.vtable::<tables::Interface>();
             (table.add)(self.raw());
         }
         Self(self.0)
@@ -91,7 +91,7 @@ impl Drop for Com {
     fn drop(&mut self) {
         // SAFETY: Release occupies slot 2 of every COM vtable.
         unsafe {
-            let table = self.vtable::<tables::Unknown>();
+            let table = self.vtable::<tables::Interface>();
             (table.release)(self.raw());
         }
     }

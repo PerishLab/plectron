@@ -4,7 +4,7 @@ use domengine::{
     Document, Input, Layout, Pipeline, Sheet, html,
     style::{Inherited, Resolver, Subject},
 };
-use shared::cache::{Command, Manager, Policy, Snapshot};
+use shared::cache::{Command, Policy, Registry, Snapshot};
 
 fn sheet() -> Sheet {
     Sheet::parse("p { width: 24px; } .red { color: #ff0000; } #child { height: 16px; }").unwrap()
@@ -18,8 +18,8 @@ fn capture(document: &Document, resolver: &mut Resolver, pipeline: &mut Pipeline
     assert_eq!(pixels(&actual), pixels(&expected));
     actual
 }
-fn named(manager: &Manager, name: &str) -> Snapshot {
-    manager
+fn named(registry: &Registry, name: &str) -> Snapshot {
+    registry
         .inspect()
         .into_iter()
         .find(|entry| entry.name == name)
@@ -28,24 +28,24 @@ fn named(manager: &Manager, name: &str) -> Snapshot {
 
 #[test]
 fn dependencies() {
-    let manager = Manager::default();
-    let mut resolver = Resolver::managed(sheet(), &manager).unwrap();
-    let mut pipeline = Pipeline::managed(Text, &manager).unwrap();
+    let registry = Registry::default();
+    let mut resolver = Resolver::managed(sheet(), &registry).unwrap();
+    let mut pipeline = Pipeline::managed(Text, &registry).unwrap();
     let mut document =
         html::parse("<div id='root'><p id='child'>ABC</p><p class='red'>DEF</p></div>").unwrap();
     let first = capture(&document, &mut resolver, &mut pipeline);
     let work = pipeline.inspect().charged;
-    let matching = named(&manager, "matching");
-    let computed = named(&manager, "computed");
+    let matching = named(&registry, "matching");
+    let computed = named(&registry, "computed");
     let child = document.find("child").unwrap();
     document.replace(child, "XYZ").unwrap();
     capture(&document, &mut resolver, &mut pipeline);
     assert_eq!(
-        named(&manager, "matching").stats.inserted,
+        named(&registry, "matching").stats.inserted,
         matching.stats.inserted
     );
     assert_eq!(
-        named(&manager, "computed").stats.inserted,
+        named(&registry, "computed").stats.inserted,
         computed.stats.inserted
     );
     let root = document.find("root").unwrap();
@@ -54,10 +54,10 @@ fn dependencies() {
         .unwrap();
     let green = capture(&document, &mut resolver, &mut pipeline);
     assert_eq!(
-        named(&manager, "matching").stats.inserted,
+        named(&registry, "matching").stats.inserted,
         matching.stats.inserted + 1
     );
-    assert!(named(&manager, "computed").stats.inserted > computed.stats.inserted);
+    assert!(named(&registry, "computed").stats.inserted > computed.stats.inserted);
     assert_eq!(pipeline.inspect().computed, 0);
     assert_eq!(pipeline.inspect().charged, work);
     assert_ne!(pixels(&first), pixels(&green));
@@ -74,9 +74,9 @@ fn dependencies() {
 
 #[test]
 fn lifecycle() {
-    let manager = Manager::default();
-    let mut resolver = Resolver::managed(sheet(), &manager).unwrap();
-    let mut pipeline = Pipeline::managed(Text, &manager).unwrap();
+    let registry = Registry::default();
+    let mut resolver = Resolver::managed(sheet(), &registry).unwrap();
+    let mut pipeline = Pipeline::managed(Text, &registry).unwrap();
     let document = html::parse("<div><p id='child'>ABC</p><p class='red'>DEF</p></div>").unwrap();
     let original = capture(&document, &mut resolver, &mut pipeline);
     let work = pipeline.inspect().charged;
@@ -97,21 +97,21 @@ fn lifecycle() {
         },
         Command::Destroy,
     ] {
-        for cache in manager.inspect() {
-            manager.command(cache.id, command).unwrap();
+        for cache in registry.inspect() {
+            registry.command(cache.id, command).unwrap();
         }
         let actual = capture(&document, &mut resolver, &mut pipeline);
         assert_eq!(actual.fragments(), original.fragments());
         assert_eq!(pipeline.inspect().charged, work);
         assert!(
-            manager
+            registry
                 .inspect()
                 .iter()
                 .all(|cache| cache.requested == cache.applied)
         );
     }
     assert!(
-        manager
+        registry
             .inspect()
             .iter()
             .all(|cache| cache.closed && cache.stats.entries == 0)
@@ -120,7 +120,7 @@ fn lifecycle() {
     assert_eq!(pipeline.inspect().disabled, pipeline.inspect().requests);
     drop(resolver);
     drop(pipeline);
-    assert!(manager.inspect().is_empty());
+    assert!(registry.inspect().is_empty());
     assert!(!pixels(&original).pixels.is_empty());
 }
 
@@ -185,9 +185,9 @@ fn cascade() {
 
 #[test]
 fn direction() {
-    let manager = Manager::default();
-    let mut resolver = Resolver::managed(sheet(), &manager).unwrap();
-    let mut pipeline = Pipeline::managed(Text, &manager).unwrap();
+    let registry = Registry::default();
+    let mut resolver = Resolver::managed(sheet(), &registry).unwrap();
+    let mut pipeline = Pipeline::managed(Text, &registry).unwrap();
     let mut document =
         html::parse("<div id='root'><p style='width: 96px;'>AB אב</p></div>").unwrap();
     let root = document.find("root").unwrap();
@@ -211,9 +211,9 @@ fn direction() {
 
 #[test]
 fn wrapping() {
-    let manager = Manager::default();
-    let mut resolver = Resolver::managed(sheet(), &manager).unwrap();
-    let mut pipeline = Pipeline::managed(Text, &manager).unwrap();
+    let registry = Registry::default();
+    let mut resolver = Resolver::managed(sheet(), &registry).unwrap();
+    let mut pipeline = Pipeline::managed(Text, &registry).unwrap();
     let mut document =
         html::parse("<div id='root'><p style='width: 48px;'>中文文字 새로운 글</p></div>").unwrap();
     let root = document.find("root").unwrap();
@@ -234,9 +234,9 @@ fn wrapping() {
 
 #[test]
 fn continuation() {
-    let manager = Manager::default();
-    let mut resolver = Resolver::managed(sheet(), &manager).unwrap();
-    let mut pipeline = super::managed(&manager);
+    let registry = Registry::default();
+    let mut resolver = Resolver::managed(sheet(), &registry).unwrap();
+    let mut pipeline = super::managed(&registry);
     let mut document = html::parse("<p id='text' dir='rtl' style='font-family: lato, noto-arabic; overflow-wrap: anywhere;'>بِبَ\u{200b}بُبِ</p>").unwrap();
     let node = document.find("text").unwrap();
     let before = capture(&document, &mut resolver, &mut pipeline);

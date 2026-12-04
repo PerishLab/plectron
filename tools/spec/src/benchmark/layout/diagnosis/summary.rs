@@ -9,7 +9,8 @@ pub(super) struct Summary {
     events: usize,
     families: usize,
     variants: usize,
-    variantfamilies: usize,
+    #[serde(rename = "variantfamilies")]
+    polymorphic: usize,
     requests: usize,
     retains: usize,
     hits: usize,
@@ -24,12 +25,18 @@ pub(super) struct Summary {
     bypasses: usize,
     screens: usize,
     stores: usize,
-    attributedwork: usize,
-    reusedwork: usize,
-    retainedwork: usize,
-    windowwork: usize,
-    carrywork: usize,
-    repeatedwork: usize,
+    #[serde(rename = "attributedwork")]
+    computed: usize,
+    #[serde(rename = "reusedwork")]
+    reused: usize,
+    #[serde(rename = "retainedwork")]
+    retained: usize,
+    #[serde(rename = "windowwork")]
+    transient: usize,
+    #[serde(rename = "carrywork")]
+    carried: usize,
+    #[serde(rename = "repeatedwork")]
+    repeated: usize,
     intervalwork: usize,
 }
 
@@ -50,8 +57,10 @@ pub(super) struct Cause {
     computes: usize,
     screens: usize,
     stores: usize,
-    attributedwork: usize,
-    repeatedwork: usize,
+    #[serde(rename = "attributedwork")]
+    computed: usize,
+    #[serde(rename = "repeatedwork")]
+    repeated: usize,
     intervalwork: usize,
     weight: usize,
 }
@@ -70,9 +79,9 @@ struct Group {
     computes: usize,
     screens: usize,
     stores: usize,
-    attributedwork: usize,
-    repeatedwork: usize,
-    firstwork: Option<usize>,
+    computed: usize,
+    repeated: usize,
+    initial: Option<usize>,
     weight: usize,
 }
 
@@ -105,7 +114,7 @@ fn collect<'a>(stages: impl Iterator<Item = &'a [Event]>) -> (Summary, Vec<Cause
     }
     summary.families = families.len();
     summary.variants = groups.len();
-    summary.variantfamilies = families
+    summary.polymorphic = families
         .values()
         .filter(|requests| requests.len() > 1)
         .count();
@@ -114,15 +123,15 @@ fn collect<'a>(stages: impl Iterator<Item = &'a [Event]>) -> (Summary, Vec<Cause
         .map(|((fingerprint, request), group)| group.cause(fingerprint, request))
         .filter(Cause::interesting)
         .collect::<Vec<_>>();
-    summary.repeatedwork = causes.iter().map(|cause| cause.repeatedwork).sum();
+    summary.repeated = causes.iter().map(|cause| cause.repeated).sum();
     summary.intervalwork = causes.iter().map(|cause| cause.intervalwork).sum();
     causes.sort_by(|left, right| {
         right
-            .repeatedwork
-            .cmp(&left.repeatedwork)
+            .repeated
+            .cmp(&left.repeated)
             .then(right.intervalwork.cmp(&left.intervalwork))
             .then(right.screens.cmp(&left.screens))
-            .then(right.attributedwork.cmp(&left.attributedwork))
+            .then(right.computed.cmp(&left.computed))
     });
     causes.truncate(LIMIT);
     (summary, causes)
@@ -134,19 +143,19 @@ impl Summary {
             Activity::Request => self.requests += 1,
             Activity::Retain => {
                 self.retains += 1;
-                self.retainedwork += event.work;
+                self.retained += event.work;
             }
-            Activity::Hit => {
+            Activity::Reuse => {
                 self.hits += 1;
-                self.reusedwork += event.work;
+                self.reused += event.work;
             }
             Activity::Window => {
                 self.windows += 1;
-                self.windowwork += event.work;
+                self.transient += event.work;
             }
             Activity::Carry => {
                 self.carries += 1;
-                self.carrywork += event.work;
+                self.carried += event.work;
             }
             Activity::Miss => self.misses += 1,
             Activity::Cold => self.cold += 1,
@@ -155,7 +164,7 @@ impl Summary {
             Activity::Disabled => self.disabled += 1,
             Activity::Compute => {
                 self.computes += 1;
-                self.attributedwork += event.work;
+                self.computed += event.work;
             }
             Activity::Bypass => self.bypasses += 1,
             Activity::Screen => self.screens += 1,
@@ -167,7 +176,7 @@ impl Summary {
 impl Cause {
     fn interesting(&self) -> bool {
         [
-            self.repeatedwork,
+            self.repeated,
             self.intervalwork,
             self.screens,
             self.dependencies,
@@ -196,9 +205,9 @@ impl Group {
             computes: 0,
             screens: 0,
             stores: 0,
-            attributedwork: 0,
-            repeatedwork: 0,
-            firstwork: None,
+            computed: 0,
+            repeated: 0,
+            initial: None,
             weight: 0,
         }
     }
@@ -208,7 +217,7 @@ impl Group {
         self.weight = self.weight.max(event.weight);
         match event.activity {
             Activity::Request => self.requests += 1,
-            Activity::Hit => self.hits += 1,
+            Activity::Reuse => self.hits += 1,
             Activity::Miss => self.misses += 1,
             Activity::Cold => self.cold += 1,
             Activity::Dependency => self.dependencies += 1,
@@ -217,11 +226,11 @@ impl Group {
             Activity::Disabled => self.disabled += 1,
             Activity::Compute => {
                 self.computes += 1;
-                self.attributedwork += event.work;
+                self.computed += event.work;
                 if repeated {
-                    self.repeatedwork += event.work;
+                    self.repeated += event.work;
                 }
-                self.firstwork.get_or_insert(event.work);
+                self.initial.get_or_insert(event.work);
             }
             Activity::Screen => self.screens += 1,
             Activity::Store => self.stores += 1,
@@ -231,8 +240,8 @@ impl Group {
 
     fn cause(self, fingerprint: u64, request: u64) -> Cause {
         let intervalwork = self
-            .attributedwork
-            .saturating_sub(self.firstwork.unwrap_or_default());
+            .computed
+            .saturating_sub(self.initial.unwrap_or_default());
         Cause {
             fingerprint,
             request,
@@ -249,8 +258,8 @@ impl Group {
             computes: self.computes,
             screens: self.screens,
             stores: self.stores,
-            attributedwork: self.attributedwork,
-            repeatedwork: self.repeatedwork,
+            computed: self.computed,
+            repeated: self.repeated,
             intervalwork,
             weight: self.weight,
         }

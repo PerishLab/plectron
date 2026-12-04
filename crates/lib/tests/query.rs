@@ -131,7 +131,7 @@ fn notification() {
     );
     for thread in threads {
         let reply = thread.join().unwrap();
-        assert!(!reply.timedout);
+        assert!(!reply.expired);
         assert!(matches!(record(reply).state, State::Complete { .. }));
     }
     let before = record(service.ask(Command::Read { record: id }).unwrap());
@@ -158,7 +158,7 @@ fn termination() {
             timeout: 0,
         })
         .unwrap();
-    assert!(reply.timedout);
+    assert!(reply.expired);
     assert_eq!(record(reply).state, State::Pending);
     assert!(
         service
@@ -176,7 +176,7 @@ fn termination() {
         })
         .unwrap();
     assert!(reply.closed);
-    assert!(!reply.timedout);
+    assert!(!reply.expired);
     assert!(matches!(record(reply).state, State::Cancelled { .. }));
     assert!(store.admit(target(2)).is_err());
 }

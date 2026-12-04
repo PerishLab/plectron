@@ -48,15 +48,15 @@ impl<'a> Plan<'a> {
                 return Err(Problem::Malformed);
             }
             let lookup = list.offset(2 + usize::from(index) * 2)?;
-            let subtables = plan.lookup(lookup, (tag, index))?;
-            coverage += subtables
+            let entries = plan.lookup(lookup, (tag, index))?;
+            coverage += entries
                 .iter()
                 .map(|table| table.coverage.len())
                 .sum::<usize>();
             if coverage > 1_048_576 {
                 return Err(Problem::Budget);
             }
-            plan.lookups.push(subtables);
+            plan.lookups.push(entries);
         }
         Ok(plan)
     }
@@ -89,16 +89,16 @@ impl<'a> Plan<'a> {
         if count > 256 {
             return Err(Problem::Budget);
         }
-        let mut subtables = Vec::new();
+        let mut entries = Vec::new();
         for offset in 0..count {
             let mut kind = data.word(0)?;
-            let mut subtable = data.offset(6 + offset * 2)?;
+            let mut entry = data.offset(6 + offset * 2)?;
             if kind == if table == *b"GSUB" { 7 } else { 9 } {
-                if subtable.word(0)? != 1 {
+                if entry.word(0)? != 1 {
                     return Err(Problem::Unsupported);
                 }
-                kind = subtable.word(2)?;
-                subtable = subtable.tail(subtable.long(4)? as usize)?;
+                kind = entry.word(2)?;
+                entry = entry.tail(entry.long(4)? as usize)?;
             }
             let supported = if table == *b"GSUB" {
                 matches!(kind, 1 | 2 | 4 | 5 | 6)
@@ -114,24 +114,24 @@ impl<'a> Plan<'a> {
                 });
                 return Ok(Vec::new());
             }
-            subtables.push(Subtable {
+            entries.push(Subtable {
                 bases: (table == *b"GPOS").then(|| {
-                    if subtable.word(0)? != 1 {
+                    if entry.word(0)? != 1 {
                         return Err(Problem::Unsupported);
                     }
-                    Coverage::new(subtable.offset(4)?)
+                    Coverage::new(entry.offset(4)?)
                 }),
                 filter: Filter::new(data, self.definition)?,
                 kind,
-                data: subtable,
-                coverage: if table == *b"GSUB" && matches!(kind, 5 | 6) && subtable.word(0)? == 3 {
+                data: entry,
+                coverage: if table == *b"GSUB" && matches!(kind, 5 | 6) && entry.word(0)? == 3 {
                     Coverage::default()
                 } else {
-                    Coverage::new(subtable.offset(2)?)?
+                    Coverage::new(entry.offset(2)?)?
                 },
             });
         }
-        Ok(subtables)
+        Ok(entries)
     }
 }
 fn tagged(data: Data<'_>, tag: [u8; 4], start: usize) -> Result<Option<Data<'_>>, Problem> {

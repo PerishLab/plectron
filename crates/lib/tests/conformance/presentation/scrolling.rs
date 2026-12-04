@@ -99,7 +99,7 @@ fn wheel() {
 }
 
 #[test]
-fn controlledwheel() {
+fn controller() {
     let (mut session, _) = setup();
     call(&mut session, Command::Pause {});
     let before = snapshot(&mut session);

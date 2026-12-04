@@ -1,4 +1,4 @@
-use super::{Call, Object, Property};
+use super::{Call, Property, Record};
 use crate::{Engine, Error, Failure, Fault, Handle, Value};
 
 pub(crate) struct Roots {
@@ -34,9 +34,9 @@ impl Roots {
         }
     }
 
-    pub fn objects(&self) -> Vec<Object> {
-        let object = Object::new(Default::default());
-        let mut function = Object::new(Default::default());
+    pub fn objects(&self) -> Vec<Record> {
+        let object = Record::new(Default::default());
+        let mut function = Record::new(Default::default());
         function.prototype = Some(self.object);
         function.call = Some(Call::Empty);
         function.fields.insert(
@@ -46,9 +46,9 @@ impl Roots {
         function
             .fields
             .insert("length".into(), Property::constant(Value::Number(0.0)));
-        let mut array = Object::new(Default::default());
+        let mut array = Record::new(Default::default());
         array.prototype = Some(self.object);
-        let mut iterator = Object::new(Default::default());
+        let mut iterator = Record::new(Default::default());
         iterator.prototype = Some(self.object);
         vec![object, function, array, iterator]
     }
@@ -121,7 +121,7 @@ impl Engine {
             Value::Object(handle) => handle,
             _ => self.roots.object,
         };
-        let mut object = Object::new(Default::default());
+        let mut object = Record::new(Default::default());
         object.prototype = Some(parent);
         Ok(self.allocate(object))
     }
@@ -135,7 +135,7 @@ impl Engine {
             Value::Object(handle) => handle,
             _ => self.roots.object,
         };
-        let mut object = Object::new(Default::default());
+        let mut object = Record::new(Default::default());
         object.prototype = Some(parent);
         Ok(self.allocate(object))
     }

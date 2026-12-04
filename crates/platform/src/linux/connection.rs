@@ -27,7 +27,7 @@ struct Values {
     depth: u8,
     root: Window,
     black: u32,
-    colormap: u32,
+    palette: u32,
     atoms: Atoms,
     dpi: u32,
     swap: bool,
@@ -39,7 +39,7 @@ pub(super) struct Connection {
     pub root: Window,
     pub visual: Visualid,
     pub depth: u8,
-    pub colormap: u32,
+    pub palette: u32,
     pub black: u32,
     pub atoms: Atoms,
     dpi: Cell<u32>,
@@ -62,7 +62,7 @@ impl Connection {
             let swap = setup.image_byte_order != ImageOrder::LSB_FIRST;
             let root = info.root;
             let black = info.black_pixel;
-            let colormap = colormap(&conn, info, root, visual)?;
+            let palette = palette(&conn, info, root, visual)?;
             let atoms = Atoms {
                 protocols: intern(&conn, "WM_PROTOCOLS")?,
                 delete: intern(&conn, "WM_DELETE_WINDOW")?,
@@ -86,7 +86,7 @@ impl Connection {
                 depth,
                 root,
                 black,
-                colormap,
+                palette,
                 atoms,
                 dpi,
                 swap,
@@ -105,7 +105,7 @@ impl Connection {
             root: values.root,
             visual: values.visual,
             depth: values.depth,
-            colormap: values.colormap,
+            palette: values.palette,
             black: values.black,
             atoms: values.atoms,
             dpi: Cell::new(values.dpi),
@@ -144,7 +144,7 @@ impl Connection {
         Ok(false)
     }
 
-    pub fn keymap(&self) -> Result<(u8, u8, Vec<u32>), Error> {
+    pub fn keyboard(&self) -> Result<(u8, u8, Vec<u32>), Error> {
         let setup = self.conn.setup();
         let first = setup.min_keycode;
         let count = setup.max_keycode.saturating_sub(first).saturating_add(1);
@@ -165,7 +165,7 @@ impl Connection {
     }
 }
 
-fn colormap(
+fn palette(
     conn: &RustConnection,
     info: &Screen,
     root: Window,

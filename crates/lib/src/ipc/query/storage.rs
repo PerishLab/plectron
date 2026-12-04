@@ -201,7 +201,7 @@ impl Store {
                 }),
             version: selection.version,
             replied: selection.replied,
-            timedout: false,
+            expired: false,
             closed: selection.closed,
         }
     }

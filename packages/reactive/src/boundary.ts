@@ -1,8 +1,8 @@
-import type { Boundary, Context, Failure, Handler, Lifetime, Report, Setup, Unit } from "./model.ts";
+import type { Boundary, State, Failure, Recover, Lifetime, Report, Setup, Unit } from "./model.ts";
 
-export const create = (context: Context, lifetime: Lifetime) => {
+export const create = (context: State, lifetime: Lifetime) => {
     const nearest = (unit: Unit): Unit | null => {
-        if (unit === null || unit.handler !== undefined) { return unit; }
+        if (unit === null || unit.recover !== undefined) { return unit; }
         return nearest(unit.parent);
     };
     const diagnose = (region: Unit, failure: Failure) => {
@@ -15,7 +15,7 @@ export const create = (context: Context, lifetime: Lifetime) => {
         if (region === null) { return null; }
         if (region.failed) { return region; }
         region.failed = true;
-        const handler = region.handler;
+        const recover = region.recover;
         const source = region.parent;
         const control = region.control;
         const failure: Failure = {
@@ -31,7 +31,7 @@ export const create = (context: Context, lifetime: Lifetime) => {
         context.active = null;
         context.owner = source;
         try {
-            handler(error, control.reset, failure);
+            recover(error, control.reset, failure);
             diagnose(region, failure);
         }
         catch (next) {
@@ -86,12 +86,12 @@ export const create = (context: Context, lifetime: Lifetime) => {
             }
         };
     };
-    const boundary = <T>(fn: Setup<T>, handler: Handler, report?: Report): Boundary<T> => {
+    const boundary = <T>(fn: Setup<T>, recover: Recover, report?: Report): Boundary<T> => {
         if (context.disposed) { throw new Error("reactive scope is disposed"); }
         const anchor = context.owner;
         const epoch = anchor.epoch;
         let setup = fn;
-        let fallback = handler;
+        let fallback = recover;
         let observer = report;
         const control: Boundary<T> = {
             value: undefined, failed: false, generation: 0,
@@ -104,7 +104,7 @@ export const create = (context: Context, lifetime: Lifetime) => {
             if (!available()) { return false; }
             region = {
                 children: [], parent: null, live: true, failed: false,
-                handler: fallback, report: observer, version: control.generation,
+                recover: fallback, report: observer, version: control.generation,
                 generation: control.generation, control: control, epoch: 0
             };
             lifetime.adopt(region, anchor);

@@ -4,9 +4,9 @@ use project::{Adapters, Kind, Module, Target, Workspace};
 mod resources;
 mod source;
 
-struct Bare;
+struct Host;
 
-impl Addons for Bare {
+impl Addons for Host {
     fn call(&mut self, _: &mut Engine, _: usize, _: Invocation) -> Result<Value, Failure> {
         panic!("boundary composition must not call native addons")
     }
@@ -15,7 +15,7 @@ impl Addons for Bare {
 fn check(engine: &mut Engine, module: &str, condition: &str) {
     let code = condition.replace("entry", module);
     assert_eq!(
-        engine.execute(&code, &mut Bare).unwrap(),
+        engine.execute(&code, &mut Host).unwrap(),
         Value::Boolean(true),
         "{condition}"
     );
@@ -42,7 +42,7 @@ fn boundary() {
     );
     let mut engine = Engine::default();
     engine
-        .execute(&linked.javascript, &mut Bare)
+        .execute(&linked.javascript, &mut Host)
         .unwrap_or_else(|error| panic!("{}", engine.diagnostic(&error)));
     check(
         &mut engine,
@@ -50,9 +50,9 @@ fn boundary() {
         "entry.host.children[0].text === 'content 1';",
     );
     engine
-        .execute(&format!("{module}.state.broken = true;"), &mut Bare)
+        .execute(&format!("{module}.state.broken = true;"), &mut Host)
         .unwrap();
-    engine.checkpoint(&mut Bare).unwrap();
+    engine.checkpoint(&mut Host).unwrap();
     check(
         &mut engine,
         &module,
@@ -61,7 +61,7 @@ fn boundary() {
     engine
         .execute(
             &format!("{module}.state.broken = false; {module}.region.reset();"),
-            &mut Bare,
+            &mut Host,
         )
         .unwrap();
     check(
@@ -80,7 +80,7 @@ fn boundary() {
         "entry.missing.failed && entry.inert.children[0].text === 'Content failed';",
     );
     engine
-        .execute(&format!("{module}.region.dispose(); {module}.region.dispose(); {module}.broken.dispose(); {module}.missing.dispose(); {module}.scope.dispose();"), &mut Bare)
+        .execute(&format!("{module}.region.dispose(); {module}.region.dispose(); {module}.broken.dispose(); {module}.missing.dispose(); {module}.scope.dispose();"), &mut Host)
         .unwrap();
     check(
         &mut engine,

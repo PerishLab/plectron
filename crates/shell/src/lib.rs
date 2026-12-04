@@ -8,7 +8,7 @@ mod options;
 
 pub use bundle::{Asset, Bundle};
 pub use control::{
-    Addon, Admission, Broker, Context, Dialog, Filter, Host, Ledger, Notice, Outcome, Prompt,
+    Access, Addon, Admission, Broker, Dialog, Filter, Host, Ledger, Notice, Outcome, Prompt,
     Receipt, Request, Selection, Status, Surface, Update, Value,
 };
 pub use fonts::System;

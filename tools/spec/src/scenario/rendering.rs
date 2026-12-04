@@ -190,6 +190,6 @@ fn submit(
     report.textures = Some(metal.inspect(graphics::metal::Resource::Textures).uploads - textures);
     let start = Instant::now();
     let image = metal.read(&work)?;
-    report.readback = super::elapsed(start);
+    report.transfer = super::elapsed(start);
     Ok(image)
 }

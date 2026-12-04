@@ -1,13 +1,13 @@
-use super::native::Bare;
+use super::native::Host;
 use jsengine::{Engine, Value};
 
 fn evaluate(source: &str) -> Value {
-    let mut host = Bare;
+    let mut host = Host;
     Engine::default().execute(source, &mut host).unwrap()
 }
 
 fn reject(source: &str, message: &str) {
-    let mut host = Bare;
+    let mut host = Host;
     let mut engine = Engine::default();
     let failure = engine.execute(source, &mut host).unwrap_err();
     let error = engine.diagnostic(&failure);
@@ -32,7 +32,7 @@ fn primitives() {
 }
 
 #[test]
-fn typeofvalues() {
+fn classification() {
     for source in [
         "typeof undefined === 'undefined' && typeof missing === 'undefined';",
         "typeof null === 'object' && typeof true === 'boolean' && typeof 2 === 'number';",
@@ -173,16 +173,16 @@ fn scanning() {
 #[test]
 fn addresses() {
     let mut engine = Engine::default();
-    engine.execute("let target = 1; const callbacks = []; for (let value of [1, 2, 3]) { callbacks[callbacks.length] = () => { value += 1; return value; }; } const churn = () => { for (const a of [0,1,2,3,4,5,6,7]) { for (const b of [0,1,2,3,4,5,6,7]) { let local = a + b; } } return 5; }; target += churn();", &mut Bare).unwrap();
+    engine.execute("let target = 1; const callbacks = []; for (let value of [1, 2, 3]) { callbacks[callbacks.length] = () => { value += 1; return value; }; } const churn = () => { for (const a of [0,1,2,3,4,5,6,7]) { for (const b of [0,1,2,3,4,5,6,7]) { let local = a + b; } } return 5; }; target += churn();", &mut Host).unwrap();
     assert_eq!(
-        engine.execute("target;", &mut Bare).unwrap(),
+        engine.execute("target;", &mut Host).unwrap(),
         Value::Number(6.0)
     );
     assert_eq!(
         engine
             .execute(
                 "callbacks[0]() + callbacks[0]() + callbacks[2]();",
-                &mut Bare
+                &mut Host
             )
             .unwrap(),
         Value::Number(9.0)

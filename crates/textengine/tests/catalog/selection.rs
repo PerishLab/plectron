@@ -1,8 +1,8 @@
 use super::{Catalog, Face, Shaper, Weight, request};
-use shared::cache::{Command, Manager, Policy};
+use shared::cache::{Command, Policy, Registry};
 
-pub(super) fn catalog(manager: &Manager, config: &config::Store) -> Catalog {
-    let catalog = Catalog::configured(manager, config.clone()).unwrap();
+pub(super) fn catalog(registry: &Registry, config: &config::Store) -> Catalog {
+    let catalog = Catalog::configured(registry, config.clone()).unwrap();
     for name in ["lato", "noto-arabic", "noto-sc"] {
         catalog
             .register(name, Weight::Normal, ::fixtures::face(name, Weight::Normal))
@@ -28,11 +28,11 @@ pub(super) fn equal(a: &textengine::Run, b: &textengine::Run) {
 
 #[test]
 fn equivalence() {
-    let manager = Manager::default();
+    let registry = Registry::default();
     let config = config::Store::default();
-    let catalog = catalog(&manager, &config);
+    let catalog = catalog(&registry, &config);
     let request = request(&["lato", "noto-arabic", "noto-sc"]);
-    let id = manager.inspect()[0].id;
+    let id = registry.inspect()[0].id;
     for text in [
         "office e\u{0301} 中文",
         "ب\u{200d}ب العربية",
@@ -42,21 +42,21 @@ fn equivalence() {
     ] {
         let first = catalog.shape(text, &request, 0).unwrap();
         equal(&first, &catalog.shape(text, &request, 0).unwrap());
-        manager.command(id, Command::Clear).unwrap();
+        registry.command(id, Command::Clear).unwrap();
         equal(&first, &catalog.shape(text, &request, 0).unwrap());
         config.set(
             "text.selection",
             serde_json::to_value(Policy::bounded(0, 0)).unwrap(),
         );
         equal(&first, &catalog.shape(text, &request, 0).unwrap());
-        assert_eq!(manager.inspect()[0].stats.bytes, 0);
+        assert_eq!(registry.inspect()[0].stats.bytes, 0);
         config.remove("text.selection");
     }
     let prepared = catalog.prepare("office", &request, 0).unwrap();
     let first = prepared.shape(0..6).unwrap();
-    manager.command(id, Command::Destroy).unwrap();
+    registry.command(id, Command::Destroy).unwrap();
     catalog.maintain();
-    assert!(manager.inspect()[0].closed);
+    assert!(registry.inspect()[0].closed);
     equal(&first, &catalog.shape("office", &request, 0).unwrap());
     catalog.close();
     equal(&first, &prepared.shape(0..6).unwrap());
@@ -65,22 +65,22 @@ fn equivalence() {
 
 #[test]
 fn identity() {
-    let manager = Manager::default();
+    let registry = Registry::default();
     let config = config::Store::default();
-    let catalog = catalog(&manager, &config);
+    let catalog = catalog(&registry, &config);
     let single = request(&["lato"]);
     let original = catalog.select("AB", &single, 0).unwrap();
-    assert_eq!(manager.inspect()[0].stats.entries, 0);
+    assert_eq!(registry.inspect()[0].stats.entries, 0);
     let fallback = request(&["lato", "noto-arabic"]);
     catalog.select("AB", &fallback, 0).unwrap();
-    let before = manager.inspect()[0].stats.clone();
+    let before = registry.inspect()[0].stats.clone();
     catalog.select("BA", &fallback, 0).unwrap();
-    let after = manager.inspect()[0].stats.clone();
+    let after = registry.inspect()[0].stats.clone();
     assert_eq!(after.hits - before.hits, 2);
     assert_eq!(after.inserted, before.inserted);
     assert!(after.shared > 0);
     let lease = catalog.register("lato", Weight::Normal, Face::Toy).unwrap();
-    assert_eq!(manager.inspect()[0].stats.bytes, 0);
+    assert_eq!(registry.inspect()[0].stats.bytes, 0);
     assert_eq!(
         catalog.select("A", &single, 0).unwrap()[0].font.face,
         Face::Toy
@@ -111,9 +111,9 @@ fn identity() {
 
 #[test]
 fn eviction() {
-    let manager = Manager::default();
+    let registry = Registry::default();
     let config = config::Store::default();
-    let catalog = catalog(&manager, &config);
+    let catalog = catalog(&registry, &config);
     let request = request(&["lato", "noto-arabic"]);
     let expected = catalog.select("AB", &request, 0).unwrap();
     config.set(
@@ -123,16 +123,16 @@ fn eviction() {
     for _ in 0..2 {
         assert_eq!(catalog.select("AB", &request, 0).unwrap(), expected);
     }
-    let cache = &manager.inspect()[0];
+    let cache = &registry.inspect()[0];
     assert_eq!(cache.stats.entries, 1);
     assert!(cache.stats.evicted > 0);
 }
 
 #[test]
 fn invalid() {
-    let manager = Manager::default();
+    let registry = Registry::default();
     let config = config::Store::default();
-    let catalog = catalog(&manager, &config);
+    let catalog = catalog(&registry, &config);
     let request = request(&["lato"]);
     catalog.select("A", &request, 0).unwrap();
     for value in [config::Value::Bool(true), (-1).into(), "bad".into()] {

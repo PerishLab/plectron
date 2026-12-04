@@ -53,7 +53,10 @@ fn intrinsic() {
         .unwrap();
         let rect = rect(&layout);
         assert_eq!([rect.width, rect.height], size);
-        assert_eq!(layout.hit(rect.x + 1, rect.y + 1), document.find("photo"));
+        assert_eq!(
+            layout.target(rect.x + 1, rect.y + 1),
+            document.find("photo")
+        );
     }
 }
 #[test]

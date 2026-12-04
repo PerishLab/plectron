@@ -5,11 +5,11 @@ pub use clipboard::{Clipboard, Memory, Port};
 pub use shared::shortcut::{Binding, Chord, Handle, Input, Modifiers, Outcome, Scope, Set, Stroke};
 
 #[derive(Debug, Clone, Copy)]
-pub enum Context {
+pub enum Domain {
     Editor,
     Page,
 }
-impl Context {
+impl Domain {
     pub fn parse(name: &str) -> Result<Self, Fault> {
         match name {
             "editor" => Ok(Self::Editor),
@@ -43,10 +43,10 @@ impl Default for Keyboard {
     }
 }
 impl Keyboard {
-    pub fn scope(&mut self, context: Context) -> &mut Scope<Edit> {
+    pub fn scope(&mut self, context: Domain) -> &mut Scope<Edit> {
         match context {
-            Context::Editor => &mut self.editor,
-            Context::Page => &mut self.page,
+            Domain::Editor => &mut self.editor,
+            Domain::Page => &mut self.page,
         }
     }
 

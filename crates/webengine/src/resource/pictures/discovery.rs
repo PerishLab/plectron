@@ -65,7 +65,7 @@ fn affected(changes: Vec<domengine::change::Change>) -> (BTreeSet<Node>, BTreeSe
         match change.fact {
             Fact::Attribute {
                 node,
-                name: Attribute::Src,
+                name: Attribute::Source,
             } => {
                 singles.insert(node);
             }

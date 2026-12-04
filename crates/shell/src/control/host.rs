@@ -1,4 +1,4 @@
-use super::addon::{Addon, Context, Dialog, Filter, Outcome, Prompt, Request, Selection};
+use super::extension::{Access, Addon, Dialog, Filter, Outcome, Prompt, Request, Selection};
 use super::json::Value;
 use platform::shared::{Mode, Progress, Region};
 use std::collections::BTreeMap;
@@ -17,7 +17,7 @@ impl Host {
         Self { dialog }
     }
 
-    fn title(&self, payload: &Value, context: &mut Context<'_>) -> Outcome {
+    fn title(&self, payload: &Value, context: &mut Access<'_>) -> Outcome {
         let Some(text) = payload.field("title").and_then(Value::text) else {
             return Outcome::Rejected("window.title requires a string title".into());
         };
@@ -30,7 +30,7 @@ impl Host {
         }
     }
 
-    fn drag(&self, payload: &Value, context: &mut Context<'_>) -> Outcome {
+    fn drag(&self, payload: &Value, context: &mut Access<'_>) -> Outcome {
         let Some(items) = payload.field("regions").and_then(Value::array) else {
             return Outcome::Rejected("window.drag requires a regions array".into());
         };
@@ -50,7 +50,7 @@ impl Host {
         }
     }
 
-    fn progress(&self, payload: &Value, context: &mut Context<'_>) -> Outcome {
+    fn progress(&self, payload: &Value, context: &mut Access<'_>) -> Outcome {
         let parsed = match Fields(payload).progress() {
             Ok(value) => value,
             Err(error) => return Outcome::Rejected(error),
@@ -61,7 +61,7 @@ impl Host {
         }
     }
 
-    fn close(&self, payload: &Value, context: &mut Context<'_>) -> Outcome {
+    fn close(&self, payload: &Value, context: &mut Access<'_>) -> Outcome {
         let valid = match payload {
             Value::Null => true,
             Value::Object(map) => map.is_empty(),
@@ -76,7 +76,7 @@ impl Host {
         }
     }
 
-    fn dialog(&mut self, command: &str, payload: &Value, context: &mut Context<'_>) -> Outcome {
+    fn dialog(&mut self, command: &str, payload: &Value, context: &mut Access<'_>) -> Outcome {
         let parsed = match Fields(payload).prompt() {
             Ok(value) => value,
             Err(error) => return Outcome::Rejected(error),
@@ -125,7 +125,7 @@ impl Addon for Host {
         )
     }
 
-    fn execute(&mut self, request: &Request<'_>, context: &mut Context<'_>) -> Outcome {
+    fn execute(&mut self, request: &Request<'_>, context: &mut Access<'_>) -> Outcome {
         match request.command {
             "window.title" => self.title(request.payload, context),
             "window.drag" => self.drag(request.payload, context),

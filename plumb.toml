@@ -178,7 +178,7 @@ note = "Local SAFETY explanations for the audited Linux X11 eventfd/poll, MIT-SH
 paths = [
     "crates/platform/src/linux/event.rs",
     "crates/platform/src/linux/input/compose.rs",
-    "crates/platform/src/linux/window/present.rs",
+    "crates/platform/src/linux/window/presentation.rs",
 ]
 
 [[ectropy.boundary]]

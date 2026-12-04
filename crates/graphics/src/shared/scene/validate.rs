@@ -30,12 +30,12 @@ impl Budget {
                     opacity,
                     items,
                 } => {
-                    spacecheck(space)?;
+                    geometry(space)?;
                     let index = self.groups.insert(space, *opacity, parent)?;
                     self.walk(items, (depth + 1, index))?;
                     self.groups.finish(index);
                 }
-                Item::Fill { color, .. } => colorcheck(color.unwrap_or(0))?,
+                Item::Fill { color, .. } => rgb(color.unwrap_or(0))?,
                 Item::Text {
                     font,
                     glyphs,
@@ -43,7 +43,7 @@ impl Budget {
                     ..
                 } => {
                     font.validate()?;
-                    colorcheck(*color)?;
+                    rgb(*color)?;
                     self.size = self.size.saturating_add(glyphs.len());
                     glyphs
                         .iter()
@@ -57,7 +57,7 @@ impl Budget {
         Ok(())
     }
 }
-pub(super) fn spacecheck(space: &Space) -> Result<(), Fault> {
+pub(super) fn geometry(space: &Space) -> Result<(), Fault> {
     if space
         .translation
         .iter()
@@ -71,7 +71,7 @@ pub(super) fn spacecheck(space: &Space) -> Result<(), Fault> {
     }
     Ok(())
 }
-pub(super) fn colorcheck(color: u32) -> Result<(), Fault> {
+pub(super) fn rgb(color: u32) -> Result<(), Fault> {
     if color > 0xffffff {
         return Err(Fault("scene colors must be 24-bit sRGB".into()));
     }

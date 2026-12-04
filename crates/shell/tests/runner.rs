@@ -30,7 +30,7 @@ struct Stub {
     dialogs: Vec<Native>,
     titles: Vec<String>,
     clip: Option<Arc<Store>>,
-    autoclose: bool,
+    transient: bool,
 }
 
 impl Display<Fault> for Stub {
@@ -54,7 +54,7 @@ impl Display<Fault> for Stub {
     }
     fn present(&mut self, unit: Unit, _: Image) -> Result<(), Fault> {
         self.frames += 1;
-        if self.autoclose {
+        if self.transient {
             self.signals.push_back(Signal {
                 unit,
                 event: Event::Close,
@@ -158,7 +158,7 @@ fn lifecycle() {
         dialogs: Vec::new(),
         titles: Vec::new(),
         clip: None,
-        autoclose: true,
+        transient: true,
     };
     let mut runner = Runner::open(stub, bundle, Options::new("Probe", 320, 200)).unwrap();
     for _ in 0..200 {
@@ -200,7 +200,7 @@ bridge.postMessage('{"kind":"command","command_id":"d-3","command":"dialog.pickF
         dialogs: Vec::new(),
         titles: Vec::new(),
         clip: Some(store.clone()),
-        autoclose: false,
+        transient: false,
     };
     let mut runner = Runner::open(stub, page(script), Options::new("Native", 320, 200)).unwrap();
     for _ in 0..300 {
@@ -252,7 +252,7 @@ bridge.postMessage('{"kind":"command","command_id":"c-1","command":"dialog.openF
         dialogs: Vec::new(),
         titles: Vec::new(),
         clip: None,
-        autoclose: false,
+        transient: false,
     };
     let options = Options::new("Custom", 320, 200).dialog(Custom);
     let mut runner = Runner::open(stub, page(script), options).unwrap();

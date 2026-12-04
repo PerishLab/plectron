@@ -88,9 +88,9 @@ fn changes() {
     assert!(scoped.changed().is_empty());
     assert_eq!(scoped.survey().compared, 1);
     assert_eq!(scoped.survey().scanned, 0);
-    let oldlayout = Layout::new(previous, old, None, None).unwrap();
-    let layout = Layout::new(current, next, Some(&oldlayout), None).unwrap();
-    assert_ne!(layout.generation(), oldlayout.generation());
+    let baseline = Layout::new(previous, old, None, None).unwrap();
+    let layout = Layout::new(current, next, Some(&baseline), None).unwrap();
+    assert_ne!(layout.generation(), baseline.generation());
     assert_eq!(layout.delta().changed(), [child]);
     assert_eq!(layout.root().entity().id, root);
     let signature = layout.root().signature().unwrap();
@@ -113,7 +113,7 @@ fn changes() {
 }
 
 #[test]
-fn alignmentvalidation() {
+fn alignment() {
     let root = Id::fresh();
     let child = Id::fresh();
     let facts = Facts::new(
@@ -141,7 +141,7 @@ fn alignmentvalidation() {
 }
 
 #[test]
-fn contentidentity() {
+fn equivalence() {
     let root = Id::fresh();
     let child = Id::fresh();
     let topology = || vec![entity(root, None, 0..1), entity(child, Some(root), 1..1)];
@@ -197,7 +197,7 @@ fn contentidentity() {
 }
 
 #[test]
-fn identitysurvivesremapping() {
+fn reordering() {
     let root = Id::fresh();
     let child = Id::fresh();
     let original = Layout::new(
@@ -215,7 +215,7 @@ fn identitysurvivesremapping() {
         None,
     )
     .unwrap();
-    let remapped = Layout::new(
+    let reordered = Layout::new(
         facts(
             2,
             root,
@@ -230,15 +230,15 @@ fn identitysurvivesremapping() {
         None,
     )
     .unwrap();
-    assert_eq!(remapped.root().stamp(), original.root().stamp());
+    assert_eq!(reordered.root().stamp(), original.root().stamp());
     assert_eq!(
-        remapped.entry(child).unwrap().stamp(),
+        reordered.entry(child).unwrap().stamp(),
         original.entry(child).unwrap().stamp()
     );
 }
 
 #[test]
-fn stateidentity() {
+fn quality() {
     let root = Id::fresh();
     let topology = || facts(1, root, vec![entity(root, None, 0..0)], vec![]);
     let resolved = Layout::new(

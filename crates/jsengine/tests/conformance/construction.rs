@@ -1,10 +1,10 @@
-use super::native::Bare;
+use super::native::Host;
 use jsengine::{Engine, Failure, Value};
 
 fn evaluate(source: &str) -> Value {
     let mut engine = Engine::default();
     engine
-        .execute(source, &mut Bare)
+        .execute(source, &mut Host)
         .unwrap_or_else(|failure| panic!("{}: {source}", engine.diagnostic(&failure)))
 }
 
@@ -78,7 +78,7 @@ fn matching() {
 #[test]
 fn roots() {
     let mut engine = Engine::default();
-    let object = engine.execute("({});", &mut Bare).unwrap();
+    let object = engine.execute("({});", &mut Host).unwrap();
     let root = engine.prototype(&object).unwrap();
     assert_eq!(engine.prototype(&root).unwrap(), Value::Null);
     engine.set(&root, "shared", Value::Number(42.0)).unwrap();
@@ -86,24 +86,24 @@ fn roots() {
         let source = format!(
             "(function () {{ const C = function () {{}}; C.prototype = {value}; return new C(); }})();"
         );
-        let instance = engine.execute(&source, &mut Bare).unwrap();
+        let instance = engine.execute(&source, &mut Host).unwrap();
         assert_eq!(engine.prototype(&instance).unwrap(), root);
         assert_eq!(
             engine.get(&instance, "shared").unwrap(),
             Value::Number(42.0)
         );
     }
-    let function = engine.execute("(function () {});", &mut Bare).unwrap();
+    let function = engine.execute("(function () {});", &mut Host).unwrap();
     let prototype = engine.get(&function, "prototype").unwrap();
     assert_eq!(engine.prototype(&prototype).unwrap(), root);
     let parent = engine.prototype(&function).unwrap();
     assert_eq!(engine.prototype(&parent).unwrap(), root);
     assert_eq!(
-        engine.call(parent.clone(), Vec::new(), &mut Bare).unwrap(),
+        engine.call(parent.clone(), Vec::new(), &mut Host).unwrap(),
         Value::Undefined
     );
     assert!(matches!(
-        engine.construct(parent, Vec::new(), &mut Bare),
+        engine.construct(parent, Vec::new(), &mut Host),
         Err(Failure::Throw(_))
     ));
     let native = engine.native(0);
@@ -111,13 +111,13 @@ fn roots() {
         engine.prototype(&native).unwrap(),
         engine.prototype(&function).unwrap()
     );
-    let error = engine.execute("Error;", &mut Bare).unwrap();
-    let subtype = engine.execute("TypeError;", &mut Bare).unwrap();
+    let error = engine.execute("Error;", &mut Host).unwrap();
+    let derived = engine.execute("TypeError;", &mut Host).unwrap();
     assert_eq!(
         engine.prototype(&error).unwrap(),
         engine.prototype(&function).unwrap()
     );
-    assert_eq!(engine.prototype(&subtype).unwrap(), error);
+    assert_eq!(engine.prototype(&derived).unwrap(), error);
     let prototype = engine.get(&error, "prototype").unwrap();
     assert_eq!(engine.prototype(&prototype).unwrap(), root);
 }
@@ -133,7 +133,7 @@ fn capabilities() {
         engine
             .execute(
                 "try { new native(); } catch (error) { error.constructor === TypeError; }",
-                &mut Bare
+                &mut Host
             )
             .unwrap(),
         Value::Boolean(true)
@@ -141,7 +141,7 @@ fn capabilities() {
     let source =
         "const C = function () {}; C.prototype = native.prototype; new C() instanceof native;";
     assert_eq!(
-        engine.execute(source, &mut Bare).unwrap(),
+        engine.execute(source, &mut Host).unwrap(),
         Value::Boolean(true)
     );
 }
@@ -150,22 +150,22 @@ fn capabilities() {
 fn ownership() {
     let mut engine = Engine::default();
     let function = engine
-        .execute("let marker = 0; (function () { marker = 1; });", &mut Bare)
+        .execute("let marker = 0; (function () { marker = 1; });", &mut Host)
         .unwrap();
     let foreign = Engine::default().object(Default::default()).unwrap();
     for (callee, arguments) in [
         (foreign.clone(), Vec::new()),
         (function, vec![foreign.clone()]),
     ] {
-        let failure = engine.construct(callee, arguments, &mut Bare).unwrap_err();
+        let failure = engine.construct(callee, arguments, &mut Host).unwrap_err();
         assert!(matches!(failure, Failure::Fault(_)));
         assert!(failure.to_string().contains("another engine"));
     }
     assert_eq!(
-        engine.execute("marker;", &mut Bare).unwrap(),
+        engine.execute("marker;", &mut Host).unwrap(),
         Value::Number(0.0)
     );
     assert!(engine.prototype(&foreign).is_err());
-    let value = engine.execute("new Error();", &mut Bare).unwrap();
+    let value = engine.execute("new Error();", &mut Host).unwrap();
     assert!(Engine::default().prototype(&value).is_err());
 }

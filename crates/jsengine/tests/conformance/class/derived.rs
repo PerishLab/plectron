@@ -1,5 +1,5 @@
 use super::evaluate;
-use crate::native::Bare;
+use crate::native::Host;
 use jsengine::{Engine, Failure, Rejection, Value};
 
 #[test]
@@ -65,14 +65,14 @@ fn heritage() {
     }
     let mut engine = Engine::default();
     let class = engine
-        .execute("class C extends null {} C;", &mut Bare)
+        .execute("class C extends null {} C;", &mut Host)
         .unwrap();
     let prototype = engine.get(&class, "prototype").unwrap();
     assert_eq!(engine.prototype(&prototype).unwrap(), Value::Null);
     let parent = engine.prototype(&class).unwrap();
     assert!(engine.callable(&parent).is_ok());
     assert!(matches!(
-        engine.construct(parent, Vec::new(), &mut Bare),
+        engine.construct(parent, Vec::new(), &mut Host),
         Err(Failure::Throw(_))
     ));
 }

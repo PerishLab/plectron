@@ -1,7 +1,7 @@
 use crate::layout::measure::snapshot::bindings::Bindings;
 use crate::layout::text::paragraph::Lines;
 use serde::Deserialize;
-use shared::cache::{Cache, Manager, Policy};
+use shared::cache::{Cache, Policy, Registry};
 use std::sync::Arc;
 
 const POLICY: Policy = Policy {
@@ -18,9 +18,9 @@ pub(in crate::layout) struct Payloads {
 }
 
 impl Payloads {
-    pub fn new(manager: &Manager, config: config::Store) -> Result<Self, shared::cache::Fault> {
+    pub fn new(registry: &Registry, config: config::Store) -> Result<Self, shared::cache::Fault> {
         Ok(Self {
-            cache: manager.register("attachments", POLICY)?,
+            cache: registry.register("attachments", POLICY)?,
             config,
             setting: None,
         })

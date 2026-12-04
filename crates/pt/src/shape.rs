@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub struct Shape {
     pub host: String,
     pub refs: BTreeMap<String, String>,
-    pub handlers: BTreeSet<String>,
+    pub callbacks: BTreeSet<String>,
     pub text: bool,
 }
 
@@ -27,9 +27,9 @@ impl Shape {
             result.push_str(&format!("    {name}: ReturnType<D[\"{factory}\"]>;\n"));
         }
         result.push_str("  };\n");
-        if !self.handlers.is_empty() {
+        if !self.callbacks.is_empty() {
             result.push_str("  listen: (handlers: {\n");
-            for handler in &self.handlers {
+            for handler in &self.callbacks {
                 result.push_str(&format!("    {handler}: (...values: any[]) => unknown;\n"));
             }
             result.push_str("  }, scope: unknown) => void;\n");

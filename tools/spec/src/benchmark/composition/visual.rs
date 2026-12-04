@@ -112,7 +112,7 @@ impl Bench {
             state: self.state(&after)?,
             computation: after.computation.since(before.computation),
             bindings: after.bindings.since(before.bindings),
-            scrolling: after.scrollwork.since(before.scrollwork),
+            scrolling: after.projection.since(before.projection),
             mapping: after.mapping.since(before.mapping),
             materialization: after.materialization.since(before.materialization),
         })

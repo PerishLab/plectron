@@ -1,4 +1,4 @@
-use super::{Context, Report, error};
+use super::{Report, Trial, error};
 use crate::Result;
 use ipcengine::message::Connection;
 use std::os::unix::net::{UnixListener, UnixStream};
@@ -15,7 +15,7 @@ pub struct Process {
     echo: Option<JoinHandle<()>>,
 }
 impl Process {
-    pub fn new(context: &Context, mode: &str, length: usize, iterations: usize) -> Result<Self> {
+    pub fn new(context: &Trial, mode: &str, length: usize, iterations: usize) -> Result<Self> {
         let root = context.temporary.join(format!(
             "plectron-channel-{}-{}",
             std::process::id(),

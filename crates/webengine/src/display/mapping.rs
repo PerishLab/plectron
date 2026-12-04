@@ -52,7 +52,7 @@ impl Display {
         });
         self.offsets(
             offsets,
-            super::change::Context {
+            super::change::Projection {
                 reasons: &BTreeMap::new(),
                 scene: Some(&scene),
                 layout: layout.as_deref(),

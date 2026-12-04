@@ -1,24 +1,24 @@
-use crate::{Context, Guard, Kind, context};
+use crate::{Guard, Kind, Scope, scope};
 
 #[derive(Clone)]
 pub struct Transfer(Option<Origin>);
 #[derive(Clone)]
 struct Origin {
-    context: Context,
+    scope: Scope,
     captured: u64,
     thread: u64,
 }
 impl Transfer {
     pub fn capture() -> Self {
-        Self(crate::current().map(|context| Origin {
-            captured: context.session.0.elapsed(),
-            thread: context::thread(),
-            context,
+        Self(crate::current().map(|scope| Origin {
+            captured: scope.session.0.elapsed(),
+            thread: scope::thread(),
+            scope,
         }))
     }
     pub fn enter(&self, name: impl Into<String>) -> Guard {
         match &self.0 {
-            Some(origin) => origin.context.open(
+            Some(origin) => origin.scope.open(
                 name.into(),
                 Kind::Receive {
                     captured: origin.captured,

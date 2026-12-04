@@ -20,7 +20,8 @@ pub struct First {
     pub preparation: u64,
     pub completion: u64,
     pub gpu: Option<u64>,
-    pub first: u64,
+    #[serde(rename = "first")]
+    pub elapsed: u64,
     pub milestones: webengine::Milestones,
     pub setup: std::collections::BTreeMap<&'static str, u64>,
 }
@@ -68,7 +69,7 @@ pub fn run(id: &str, ready: impl FnOnce(&First) -> Result<()>) -> Result<Checked
         .map_err(error)?;
     let completion = super::elapsed(completion);
     page.acknowledge(frame.id()).map_err(error)?;
-    let first = super::elapsed(start);
+    let elapsed = super::elapsed(start);
     let setup = backend.setup();
     ready(&First {
         scenario: id.into(),
@@ -77,7 +78,7 @@ pub fn run(id: &str, ready: impl FnOnce(&First) -> Result<()>) -> Result<Checked
         preparation,
         completion,
         gpu: work.duration().map(|duration| duration.as_nanos() as u64),
-        first,
+        elapsed,
         milestones: page.inspect().milestones,
         setup: [
             ("driver", setup.driver),

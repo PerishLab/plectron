@@ -1,4 +1,4 @@
-use super::{Com, check, constants, loader, tables, types};
+use super::{Com, check, constants, descriptors, loader, tables};
 use crate::shared::Fault;
 
 pub(crate) fn factory() -> Result<Com, Fault> {
@@ -83,7 +83,7 @@ fn software(factory: &Com) -> Result<(Com, String), Fault> {
 }
 
 fn probe(adapter: &Com, skip: bool) -> Option<(Com, String)> {
-    let mut desc = types::Adapter::default();
+    let mut desc = descriptors::Adapter::default();
     // SAFETY: adapter is a live IDXGIAdapter1 and desc is writable.
     let hr = unsafe {
         let table = adapter.vtable::<tables::Adapter>();

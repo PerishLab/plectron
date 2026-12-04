@@ -25,7 +25,7 @@ fn compile(source: &str, template: &str) -> std::process::Output {
 #[test]
 fn projection() {
     let root = root();
-    let projection = plectron_check::types::project(&root).unwrap();
+    let projection = plectron_check::declarations::project(&root).unwrap();
     assert_eq!(projection.templates, 10);
     let path = projection.root().join("apps/typescript/src/view.d.pt.ts");
     let declaration = std::fs::read_to_string(path).unwrap();
@@ -103,7 +103,7 @@ fn packages() {
         r#"{"name":"@test/nested","exports":{".":"./index.ts","./view":"./view.ts"}}"#,
     )
     .unwrap();
-    let projection = plectron_check::types::project(directory.path()).unwrap();
+    let projection = plectron_check::declarations::project(directory.path()).unwrap();
     let config: serde_json::Value =
         serde_json::from_slice(&std::fs::read(projection.config()).unwrap()).unwrap();
     assert_eq!(
@@ -141,7 +141,7 @@ fn parallel() {
         "export default function Template(): any;",
     )
     .unwrap();
-    let failure = plectron_check::types::project(directory.path())
+    let failure = plectron_check::declarations::project(directory.path())
         .err()
         .unwrap();
     assert!(failure.contains("parallel template declaration"));

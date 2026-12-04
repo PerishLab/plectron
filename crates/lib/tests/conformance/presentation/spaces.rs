@@ -29,7 +29,7 @@ fn paused() {
         .iter()
         .find(|node| node.attributes.get("id").is_some_and(|id| id == "inner"))
         .unwrap();
-    let boxspace = before
+    let container = before
         .fragments
         .iter()
         .find(|fragment| fragment.node == Some(node.id))
@@ -38,7 +38,7 @@ fn paused() {
     let inner = before
         .spaces
         .iter()
-        .find(|mapping| mapping.parent == Some(boxspace) && mapping.range.is_some())
+        .find(|mapping| mapping.parent == Some(container) && mapping.range.is_some())
         .unwrap()
         .id;
     call(

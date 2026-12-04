@@ -16,7 +16,7 @@ pub struct Report {
     endpoint: &'static str,
 }
 
-struct Context<'a> {
+struct Trial<'a> {
     scenario: &'a str,
     backend: &'a str,
     rounds: usize,
@@ -30,7 +30,7 @@ pub fn run(scenario: &str, backend: &str, rounds: usize, lanes: usize) -> Result
     let (pass, _, _) = super::dispatch::prepare(scenario)?;
     match backend {
         "metal" => measure(
-            Context {
+            Trial {
                 scenario,
                 backend,
                 rounds,
@@ -40,7 +40,7 @@ pub fn run(scenario: &str, backend: &str, rounds: usize, lanes: usize) -> Result
             pass,
         ),
         "executor" => measure(
-            Context {
+            Trial {
                 scenario,
                 backend,
                 rounds,
@@ -53,7 +53,7 @@ pub fn run(scenario: &str, backend: &str, rounds: usize, lanes: usize) -> Result
     }
 }
 
-fn measure<B: Backend>(context: Context<'_>, mut backend: B, pass: Pass) -> Result<Report> {
+fn measure<B: Backend>(context: Trial<'_>, mut backend: B, pass: Pass) -> Result<Report> {
     let mut warm = backend.submit(&pass).map_err(error)?;
     complete(&mut backend, std::slice::from_mut(&mut warm))?;
     let mut samples = Vec::with_capacity(context.rounds);

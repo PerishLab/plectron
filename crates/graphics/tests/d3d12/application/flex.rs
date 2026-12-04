@@ -40,7 +40,7 @@ fn reflow() {
     let (original, pixels) = frame(&mut page, &mut queue, target);
     let before = rectangle(&page.inspect(), "panel-1");
     let row = rectangle(&page.inspect(), "row-1-0");
-    let old = page.hit(row.x + 4, row.y + 4);
+    let old = page.locate(row.x + 4, row.y + 4);
     assert_eq!(pixels.pixels[(row.y + 40) * 720 + row.x + 20], 0x334155);
     page.evaluate("add();").unwrap();
     page.render().unwrap();
@@ -59,7 +59,7 @@ fn reflow() {
     page.wheel(row.x + 4, row.y + 4, 72).unwrap();
     let (scrolled, _) = frame(&mut page, &mut queue, target);
     assert_eq!(Some(scrolled.scene().id()), scene);
-    page.dispatch(&page.hit(row.x + 4, row.y + 4)).unwrap();
+    page.dispatch(&page.locate(row.x + 4, row.y + 4)).unwrap();
     assert_eq!(page.evaluate("selected;").unwrap(), "0:1");
     page.evaluate("remove();").unwrap();
     page.render().unwrap();

@@ -19,7 +19,7 @@ export interface Item {
     done: boolean;
 }
 
-export interface Context {
+export interface Application {
     document: Document;
     scope: Scope;
     wrap: Wrap;

@@ -50,8 +50,8 @@ fn anonymous() {
     let document = html::parse("<div id='parent'>AB<div id='child'>CD</div></div>").unwrap();
     let sheet = Sheet::parse("#parent {display: flex; width: 64px;}").unwrap();
     let layout = build(&document, &sheet).unwrap();
-    assert_eq!(layout.hit(4, 4), document.find("parent"));
-    assert_eq!(layout.hit(36, 4), document.find("child"));
+    assert_eq!(layout.target(4, 4), document.find("parent"));
+    assert_eq!(layout.target(36, 4), document.find("child"));
     let id = document.find("child").unwrap().id();
     assert_eq!(
         layout
@@ -118,7 +118,7 @@ fn limits() {
     config.set("layout.items", 512.into());
     config.set("layout.admission", 65_536.into());
     let mut pipeline =
-        domengine::Pipeline::configured(Text, &shared::cache::Manager::default(), config.clone())
+        domengine::Pipeline::configured(Text, &shared::cache::Registry::default(), config.clone())
             .unwrap();
     let input = Input::capture(&document, &sheet).unwrap();
     let constraints = Constraints::viewport(Extent {

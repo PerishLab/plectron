@@ -2,18 +2,18 @@ mod builtin;
 mod invocation;
 mod keys;
 
-use crate::native::Bare;
+use crate::native::Host;
 use jsengine::{Atom, Content, Engine, Property, Value};
 
-fn setup(target: &str, handler: &str) -> (Engine, Value, Value) {
+fn setup(target: &str, delegate: &str) -> (Engine, Value, Value) {
     let mut engine = Engine::default();
     let target = engine
-        .execute(&format!("{target};"), &mut Bare)
+        .execute(&format!("{target};"), &mut Host)
         .unwrap_or_else(|failure| panic!("{}: {target}", engine.diagnostic(&failure)));
-    let handler = engine
-        .execute(&format!("{handler};"), &mut Bare)
-        .unwrap_or_else(|failure| panic!("{}: {handler}", engine.diagnostic(&failure)));
-    let proxy = engine.proxy(&target, &handler).unwrap();
+    let delegate = engine
+        .execute(&format!("{delegate};"), &mut Host)
+        .unwrap_or_else(|failure| panic!("{}: {delegate}", engine.diagnostic(&failure)));
+    let proxy = engine.proxy(&target, &delegate).unwrap();
     engine.register("target", target.clone()).unwrap();
     engine.register("proxy", proxy.clone()).unwrap();
     (engine, target, proxy)
@@ -21,7 +21,7 @@ fn setup(target: &str, handler: &str) -> (Engine, Value, Value) {
 
 fn check(engine: &mut Engine, source: &str) {
     let value = engine
-        .execute(source, &mut Bare)
+        .execute(source, &mut Host)
         .unwrap_or_else(|failure| panic!("{}: {source}", engine.diagnostic(&failure)));
     assert_eq!(value, Value::Boolean(true), "{source}");
 }
@@ -45,8 +45,8 @@ fn nesting() {
         "({x: 1})",
         "({get(target, key) { return target[key] + 1; }})",
     );
-    let handler = engine.object(Default::default()).unwrap();
-    let outer = engine.proxy(&inner, &handler).unwrap();
+    let delegate = engine.object(Default::default()).unwrap();
+    let outer = engine.proxy(&inner, &delegate).unwrap();
     engine.register("outer", outer).unwrap();
     check(
         &mut engine,

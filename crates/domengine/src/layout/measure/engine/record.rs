@@ -54,7 +54,7 @@ impl<S: Shaper> Measure<'_, S> {
                 self.record(
                     element,
                     constraints,
-                    (crate::layout::cache::Activity::Hit, measured.work),
+                    (crate::layout::cache::Activity::Reuse, measured.work),
                 );
                 if windowed {
                     self.record(

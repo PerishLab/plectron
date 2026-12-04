@@ -3,7 +3,7 @@ use super::{
     task::{Step, Task},
 };
 use crate::eval::iteration::Cursor;
-use crate::syntax::{Handler, Statement};
+use crate::syntax::{Protection, Statement};
 use crate::{Addons, Engine, Failure, Value};
 
 impl Task {
@@ -59,8 +59,8 @@ impl Task {
                     self.steps.push(Step::Statement(*no, scope));
                 }
             }
-            Step::Handler(handler, scope, depth) => {
-                self.handler(handler, (scope, depth), engine)?
+            Step::Protection(protection, scope, depth) => {
+                self.protection(protection, (scope, depth), engine)?
             }
             Step::Restore(previous, depth) => {
                 self.truncate(depth);
@@ -134,10 +134,10 @@ impl Task {
                 self.steps.push(Step::Branch(yes, no, scope));
                 self.expression(condition, scope);
             }
-            Statement::Try(mut handler) => {
-                let body = std::mem::take(&mut handler.body);
-                self.steps.push(Step::Handler(
-                    handler,
+            Statement::Try(mut protection) => {
+                let body = std::mem::take(&mut protection.body);
+                self.steps.push(Step::Protection(
+                    protection,
                     scope,
                     (self.values.len(), self.references.len()),
                 ));
@@ -157,16 +157,16 @@ impl Task {
         }
         Ok(())
     }
-    fn handler(
+    fn protection(
         &mut self,
-        mut handler: Handler,
+        mut protection: Protection,
         location: (usize, (usize, usize)),
         engine: &mut Engine,
     ) -> Result<(), Failure> {
         let (scope, depth) = location;
         self.truncate(depth);
         if matches!(self.flow, Some(Flow::Throw(_)))
-            && let Some(catch) = handler.catch.take()
+            && let Some(catch) = protection.catch.take()
         {
             let Some(Flow::Throw(value)) = self.flow.take() else {
                 unreachable!()
@@ -180,10 +180,10 @@ impl Task {
                     true,
                 )?;
             }
-            self.steps.push(Step::Handler(handler, scope, depth));
+            self.steps.push(Step::Protection(protection, scope, depth));
             self.steps
                 .push(Step::Block(catch.body.into(), engine.scope(binding)));
-        } else if let Some(body) = handler.finally {
+        } else if let Some(body) = protection.finally {
             self.steps.push(Step::Restore(self.flow.take(), depth));
             self.steps
                 .push(Step::Block(body.into(), engine.scope(scope)));

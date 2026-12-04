@@ -23,13 +23,13 @@ fn messages(snapshot: &Snapshot) -> usize {
         .count()
 }
 
-fn scrollspace(snapshot: &Snapshot, id: &str) -> (u64, usize, Point) {
+fn scrolling(snapshot: &Snapshot, id: &str) -> (u64, usize, Point) {
     let node = snapshot
         .nodes
         .iter()
         .find(|node| node.attributes.get("id").is_some_and(|value| value == id))
         .unwrap();
-    let boxspace = snapshot
+    let container = snapshot
         .fragments
         .iter()
         .find(|fragment| fragment.node == Some(node.id))
@@ -38,7 +38,7 @@ fn scrollspace(snapshot: &Snapshot, id: &str) -> (u64, usize, Point) {
     let mapping = snapshot
         .spaces
         .iter()
-        .find(|mapping| mapping.parent == Some(boxspace) && mapping.range.is_some())
+        .find(|mapping| mapping.parent == Some(container) && mapping.range.is_some())
         .unwrap();
     (
         mapping.id,
@@ -118,7 +118,7 @@ fn composing() {
         ),
         "true"
     );
-    let (timeline, initial_range, _) = scrollspace(&first, "timeline");
+    let (timeline, initial_range, _) = scrolling(&first, "timeline");
     assert!(initial_range > 0);
     assert_eq!(first.visual.offset(timeline), initial_range);
 
@@ -155,7 +155,7 @@ fn composing() {
         "{:?}",
         sent.painting
     );
-    let (grown_timeline, grown_range, _) = scrollspace(&sent, "timeline");
+    let (grown_timeline, grown_range, _) = scrolling(&sent, "timeline");
     assert_eq!(grown_timeline, timeline);
     assert!(grown_range > initial_range);
     assert_eq!(sent.visual.offset(timeline), grown_range);
@@ -181,7 +181,7 @@ fn composing() {
     }
     let batched = snapshot(&mut session);
     assert_eq!(messages(&batched), 36);
-    let (_, batch_range, batch_point) = scrollspace(&batched, "timeline");
+    let (_, batch_range, batch_point) = scrolling(&batched, "timeline");
     assert!(batch_range > grown_range);
     assert_eq!(batched.visual.offset(timeline), batch_range);
 
@@ -223,7 +223,7 @@ fn composing() {
         "{:?}",
         loaded.reuse
     );
-    let (_, loaded_range, _) = scrollspace(&loaded, "timeline");
+    let (_, loaded_range, _) = scrolling(&loaded, "timeline");
     assert!(loaded_range > batch_range);
     assert_eq!(
         loaded.visual.offset(timeline),
@@ -237,9 +237,9 @@ fn composing() {
     commit(&mut session, "Message while reading history");
     let preserved = snapshot(&mut session);
     assert_eq!(messages(&preserved), 101);
-    assert!(scrollspace(&preserved, "timeline").1 > loaded_range);
+    assert!(scrolling(&preserved, "timeline").1 > loaded_range);
     assert_eq!(preserved.visual.offset(timeline), history);
-    let (_, preserved_range, _) = scrollspace(&preserved, "timeline");
+    let (_, preserved_range, _) = scrolling(&preserved, "timeline");
     assert_eq!(
         evaluate(
             &mut session,
@@ -254,7 +254,7 @@ fn composing() {
     let returned = snapshot(&mut session);
     assert_eq!(
         returned.visual.offset(timeline),
-        scrollspace(&returned, "timeline").1
+        scrolling(&returned, "timeline").1
     );
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
     loop {
@@ -275,7 +275,7 @@ fn composing() {
     commit(&mut session, "Following the end again");
     let resumed = snapshot(&mut session);
     assert_eq!(messages(&resumed), 102);
-    let (_, resumed_range, _) = scrollspace(&resumed, "timeline");
+    let (_, resumed_range, _) = scrolling(&resumed, "timeline");
     assert!(resumed_range > preserved_range);
     assert_eq!(resumed.visual.offset(timeline), resumed_range);
     evaluate(

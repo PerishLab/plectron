@@ -13,7 +13,7 @@ struct Instance<'a> {
     destination: PathBuf,
     axes: &'a [&'a str],
     family: String,
-    postscript: String,
+    identifier: String,
 }
 
 pub fn run(values: &[String]) -> Result<Value> {
@@ -46,7 +46,7 @@ pub fn run(values: &[String]) -> Result<Value> {
             destination: destination.join("Arabic.ttf"),
             axes: &["wght=400", "wdth=100"],
             family: "Plectron Arabic".into(),
-            postscript: "PlectronArabic-Regular".into(),
+            identifier: "PlectronArabic-Regular".into(),
         },
     )?);
     for region in ["SC", "JP", "KR"] {
@@ -58,7 +58,7 @@ pub fn run(values: &[String]) -> Result<Value> {
                 destination: destination.join(format!("{region}.ttf")),
                 axes: &["wght=400"],
                 family: format!("Plectron CJK {region}"),
-                postscript: format!("PlectronCJK{region}-Regular"),
+                identifier: format!("PlectronCJK{region}-Regular"),
             },
         )?);
     }
@@ -107,7 +107,7 @@ fn build(tool: &str, instance: &Instance) -> Result<Value> {
         temporary.path(),
         destination,
         &instance.family,
-        &instance.postscript,
+        &instance.identifier,
     )?;
     Ok(json!({
         "input": source, "input_sha256": digest(source)?, "axes": axes,

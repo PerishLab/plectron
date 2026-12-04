@@ -61,8 +61,8 @@ fn alias(family: &str) -> &str {
     }
 }
 
-struct Context(HDC);
-impl Drop for Context {
+struct Device(HDC);
+impl Drop for Device {
     fn drop(&mut self) {
         // SAFETY: self.0 is a memory device context uniquely owned by Context.
         unsafe {
@@ -145,7 +145,7 @@ fn query(family: &str, tone: Tone) -> Result<Option<Asset>, Error> {
     if raw.is_null() {
         return Err(Error("failed creating GDI font memory context".into()));
     }
-    let context = Context(raw);
+    let context = Device(raw);
     if !present(context.0, &mut font) {
         return Ok(None);
     }

@@ -4,7 +4,7 @@ use crate::d3d12::buffer::Arena;
 use crate::d3d12::ffi::Com;
 use crate::d3d12::memory::Texture;
 use crate::shared::{Fault, Raster};
-use shared::cache::{Cache, Command, Manager, Policy, Snapshot};
+use shared::cache::{Cache, Command, Policy, Registry, Snapshot};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Residency {
@@ -18,7 +18,7 @@ pub(crate) struct Store {
     pub limit: usize,
     pub pool: pool::Pool,
     pub batches: crate::d3d12::buffer::Batches,
-    manager: Manager,
+    registry: Registry,
     cache: Cache<u64, Texture>,
     coverages: Cache<u64, crate::d3d12::drawing::coverage::Buffer>,
     paths: Cache<Vec<u64>, crate::d3d12::buffer::Path>,
@@ -26,22 +26,22 @@ pub(crate) struct Store {
 
 impl Store {
     pub fn new() -> Self {
-        let manager = Manager::default();
+        let registry = Registry::default();
         Self {
             report: [Residency::default(); 3],
             limit: 128,
             pool: pool::Pool::default(),
             batches: crate::d3d12::buffer::Batches::default(),
-            coverages: manager
+            coverages: registry
                 .register("coverages", Policy::bounded(4096, 33_554_432))
                 .expect("fresh coverage residency"),
-            paths: manager
+            paths: registry
                 .register("paths", Policy::bounded(4096, 33_554_432))
                 .expect("fresh path cache"),
-            cache: manager
+            cache: registry
                 .register("textures", Policy::bounded(64, 33_554_432))
                 .expect("fresh device cache"),
-            manager,
+            registry,
         }
     }
 
@@ -81,7 +81,7 @@ impl Store {
         self.cache.publish();
         self.paths.publish();
         self.coverages.publish();
-        self.manager
+        self.registry
             .inspect()
             .into_iter()
             .find(|snapshot| snapshot.id == self.id(resource))
@@ -89,7 +89,7 @@ impl Store {
     }
 
     pub fn command(&mut self, resource: Resource, command: Command) -> Result<(), Fault> {
-        self.manager
+        self.registry
             .command(self.id(resource), command)
             .map_err(crate::d3d12::error)?;
         self.cache.maintain();

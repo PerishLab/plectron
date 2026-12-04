@@ -32,7 +32,7 @@ fn structure() {
         .find(|fragment| fragment.node == Some(text.id()))
         .unwrap()
         .rect;
-    assert_eq!(actual.hit(rect.x + 1, rect.y + 1), Some(b));
+    assert_eq!(actual.target(rect.x + 1, rect.y + 1), Some(b));
     test.document
         .attribute(b, "style", "display: none;")
         .unwrap();
@@ -189,7 +189,7 @@ fn planning() {
 }
 
 #[test]
-fn inlineplan() {
+fn inlining() {
     let mut test = Harness::new(
         "<div id='line'><span>A</span><span id='tail'>B</span></div>",
         "",
@@ -252,7 +252,7 @@ fn diffing() {
 }
 
 #[test]
-fn treedelta() {
+fn removal() {
     let mut test = Harness::new(
         "<div id='root'><p id='a'>A</p><p id='b'>B</p></div><div id='target'></div>",
         "",

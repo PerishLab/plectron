@@ -75,7 +75,7 @@ fn batches() {
 }
 
 #[test]
-fn entrypoint() {
+fn command() {
     let root = tempfile::tempdir().unwrap();
     let path = root.path().join("capture");
     let result = Command::new(env!("CARGO_BIN_EXE_plectron-chromium"))

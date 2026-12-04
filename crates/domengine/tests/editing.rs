@@ -241,6 +241,6 @@ fn projection() {
         .unwrap();
     assert_eq!(caret.rect.x, 12);
     assert_eq!(caret.node, None);
-    assert_eq!(layout.hit(8, 8), Some(node));
+    assert_eq!(layout.target(8, 8), Some(node));
     assert!(document.entry(node).unwrap().children.is_empty());
 }

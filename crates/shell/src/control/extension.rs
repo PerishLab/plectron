@@ -40,11 +40,11 @@ pub trait Surface {
     }
 }
 
-pub struct Context<'a> {
+pub struct Access<'a> {
     pub surface: &'a mut dyn Surface,
 }
 
-impl<'a> Context<'a> {
+impl<'a> Access<'a> {
     pub fn new(surface: &'a mut dyn Surface) -> Self {
         Self { surface }
     }
@@ -79,14 +79,14 @@ pub trait Addon: Send {
             .is_some_and(|rest| rest.starts_with('.'))
     }
 
-    fn execute(&mut self, request: &Request<'_>, context: &mut Context<'_>) -> Outcome;
+    fn execute(&mut self, request: &Request<'_>, context: &mut Access<'_>) -> Outcome;
 
-    fn cancel(&mut self, id: &str, context: &mut Context<'_>) -> Option<Outcome> {
+    fn cancel(&mut self, id: &str, context: &mut Access<'_>) -> Option<Outcome> {
         let _ = (id, context);
         None
     }
 
-    fn poll(&mut self, context: &mut Context<'_>) -> Vec<Notice> {
+    fn poll(&mut self, context: &mut Access<'_>) -> Vec<Notice> {
         let _ = context;
         Vec::new()
     }

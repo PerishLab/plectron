@@ -2,9 +2,9 @@ import { events, bridge } from "@plectron/engine";
 import Input from "@plectron/composition/input";
 import Row from "./row.ts";
 import Template from "./app.pt";
-import type { Context, Item } from "./model.ts";
+import type { Application, Item } from "./model.ts";
 
-export default function App(context: Context) {
+export default function App(context: Application) {
     const view = Template(context.document);
     const host = view.host;
     const refs = view.refs;
@@ -103,15 +103,15 @@ export default function App(context: Context) {
         state.filter = mode;
         status("Showing " + mode + " tasks");
     };
-    const addfocus = () => {
+    const focus = () => {
         refs.add.setAttribute("class", "primary p-3 bg-selected");
     };
-    const addblur = () => {
+    const blur = () => {
         refs.add.setAttribute("class", "primary p-3 bg-primary text-light");
     };
-    const showall = () => show("all");
-    const showactive = () => show("active");
-    const showcompleted = () => show("completed");
+    const all = () => show("all");
+    const active = () => show("active");
+    const completed = () => show("completed");
     const clear = () => {
         const retained = [];
         for (const item of state.items) {
@@ -132,15 +132,15 @@ export default function App(context: Context) {
     input.addEventListener("blur", wrap(() => {
         input.setAttribute("class", "editor grow p-3 bg-input");
     }), {scope: subscription});
-    const addentry = wrap(add);
-    input.addEventListener("commit", addentry, {scope: subscription});
+    const commit = wrap(add);
+    input.addEventListener("commit", commit, {scope: subscription});
     view.listen({
-        addfocus: wrap(addfocus),
-        addblur: wrap(addblur),
-        add: addentry,
-        showall: wrap(showall),
-        showactive: wrap(showactive),
-        showcompleted: wrap(showcompleted),
+        focus: wrap(focus),
+        blur: wrap(blur),
+        add: commit,
+        all: wrap(all),
+        active: wrap(active),
+        completed: wrap(completed),
         clear: wrap(clear)
     }, subscription);
     let disposed = false;

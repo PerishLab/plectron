@@ -1,7 +1,7 @@
 use platform::shared::{Progress, Region};
 use shell::control::json::{LIMIT, parse};
 use shell::{
-    Addon, Admission, Broker, Context, Host, Ledger, Notice, Outcome, Request, Status, Surface,
+    Access, Addon, Admission, Broker, Host, Ledger, Notice, Outcome, Request, Status, Surface,
     Update, Value,
 };
 
@@ -36,7 +36,7 @@ impl Addon for Worker {
         "job"
     }
 
-    fn execute(&mut self, request: &Request<'_>, _: &mut Context<'_>) -> Outcome {
+    fn execute(&mut self, request: &Request<'_>, _: &mut Access<'_>) -> Outcome {
         self.calls += 1;
         match request.command {
             "job.run" => Outcome::Running(Some(Update {
@@ -50,11 +50,11 @@ impl Addon for Worker {
         }
     }
 
-    fn cancel(&mut self, id: &str, _: &mut Context<'_>) -> Option<Outcome> {
+    fn cancel(&mut self, id: &str, _: &mut Access<'_>) -> Option<Outcome> {
         Some(Outcome::Rejected(format!("cancelled {id}")))
     }
 
-    fn poll(&mut self, _: &mut Context<'_>) -> Vec<Notice> {
+    fn poll(&mut self, _: &mut Access<'_>) -> Vec<Notice> {
         std::mem::take(&mut self.notices)
     }
 }

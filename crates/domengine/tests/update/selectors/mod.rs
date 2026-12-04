@@ -3,7 +3,7 @@ use domengine::{
     Sheet,
     style::{Inherited, Resolver, Subject},
 };
-use shared::cache::{Command, Manager};
+use shared::cache::{Command, Registry};
 
 fn subject(id: &str, classes: &str) -> Subject {
     Subject {
@@ -19,9 +19,9 @@ fn subject(id: &str, classes: &str) -> Subject {
 fn sharing() {
     let rules =
         "p { width:24px; } .red { color:#ff0000; } .big { height:32px; } #special { width:48px; }";
-    let manager = Manager::default();
+    let registry = Registry::default();
     let sheet = Sheet::parse(rules).unwrap();
-    let mut resolver = Resolver::managed(Sheet::parse(rules).unwrap(), &manager).unwrap();
+    let mut resolver = Resolver::managed(Sheet::parse(rules).unwrap(), &registry).unwrap();
     for index in 0..64 {
         let classes = if index % 2 == 0 {
             "red big red unused"
@@ -40,7 +40,7 @@ fn sharing() {
         );
     }
     resolver.publish();
-    let matching = manager
+    let matching = registry
         .inspect()
         .into_iter()
         .find(|cache| cache.name == "matching")
@@ -62,8 +62,8 @@ fn sharing() {
             expected
         );
     }
-    for cache in manager.inspect() {
-        manager.command(cache.id, Command::Clear).unwrap();
+    for cache in registry.inspect() {
+        registry.command(cache.id, Command::Clear).unwrap();
     }
     let original = subject("node", "irrelevant");
     resolver

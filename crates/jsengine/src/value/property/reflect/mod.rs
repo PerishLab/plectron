@@ -66,14 +66,14 @@ impl Engine {
         }
         match method {
             Method::Apply => self.applying(&target, &args, host),
-            Method::Construct => self.reflectconstruct(&target, &args, host),
+            Method::Construct => self.reflecting(&target, &args, host),
             Method::Define => self.defining(&target, &args, host),
             Method::Delete => {
-                let key = self.reflectkey(&args)?;
+                let key = self.decode(&args)?;
                 Ok(Value::Boolean(self.removing(&target, &key, host)?))
             }
             Method::Get => {
-                let key = self.reflectkey(&args)?;
+                let key = self.decode(&args)?;
                 let receiver = args.get(2).unwrap_or(&target);
                 self.reading(
                     View {
@@ -87,7 +87,7 @@ impl Engine {
             Method::Descriptor => self.describing(&target, &args, host),
             Method::Prototype => self.parenting(&target, host),
             Method::Has => {
-                let key = self.reflectkey(&args)?;
+                let key = self.decode(&args)?;
                 Ok(Value::Boolean(self.checking(&target, &key, host)?))
             }
             Method::Extensible => Ok(Value::Boolean(self.testing(&target, host)?)),
@@ -105,7 +105,7 @@ impl Engine {
             }
             Method::Prevent => Ok(Value::Boolean(self.preventing(&target, host)?)),
             Method::Set => {
-                let key = self.reflectkey(&args)?;
+                let key = self.decode(&args)?;
                 let value = args.get(2).cloned().unwrap_or(Value::Undefined);
                 let receiver = args.get(3).unwrap_or(&target);
                 Ok(Value::Boolean(self.attempting(
@@ -125,7 +125,7 @@ impl Engine {
         }
     }
 
-    fn reflectkey(&mut self, args: &[Value]) -> Result<Atom, Failure> {
+    fn decode(&mut self, args: &[Value]) -> Result<Atom, Failure> {
         let key = args.get(1).cloned().unwrap_or(Value::Undefined);
         self.validate(&key)?;
         Ok(key.key()?)

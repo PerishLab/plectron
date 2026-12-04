@@ -230,7 +230,7 @@ fn signature(
     let (facts, states) = current;
     let state = &states[slot];
     let children = matches!(state, State::Resolved(_))
-        .then(|| facts.childslots(slot))
+        .then(|| facts.indices(slot))
         .unwrap_or_default();
     publication.children += children.len();
     publication.allocated += usize::from(children.len() > 1);

@@ -1,6 +1,6 @@
 import { events, bridge } from "@plectron/engine";
 import Template from "./row.pt";
-import type { Item, Row as Context } from "./model.ts";
+import type { Item, Row as Properties } from "./model.ts";
 
 export const classes = (item: Item, filter: string, hovering: boolean) => {
     let name = "task-row flex items-center gap-2 p-2 bg-input";
@@ -11,7 +11,7 @@ export const classes = (item: Item, filter: string, hovering: boolean) => {
     return name;
 };
 
-export default function Row(context: Context) {
+export default function Row(context: Properties) {
     const view = Template(context.document);
     const host = view.host;
     const refs = view.refs;
@@ -23,10 +23,10 @@ export default function Row(context: Context) {
     refs.toggle.setAttribute("id", "toggle-" + item.id);
     refs.remove.setAttribute("id", "remove-" + item.id);
     refs.label.setText(item.title);
-    const stopclass = props.scope.effect(() => {
+    const appearance = props.scope.effect(() => {
         host.setAttribute("class", classes(item, props.filter(), hover.active));
     });
-    const stoplabel = props.scope.effect(() => {
+    const caption = props.scope.effect(() => {
         if (item.done) { refs.toggle.setText("Completed"); }
         else { refs.toggle.setText("Complete"); }
     });
@@ -50,8 +50,8 @@ export default function Row(context: Context) {
         if (disposed) { return; }
         disposed = true;
         subscription.dispose();
-        stopclass();
-        stoplabel();
+        appearance();
+        caption();
     };
     return {host: host, dispose: dispose};
 };

@@ -90,7 +90,7 @@ fn placement() {
             picture.rect.y + picture.rect.height
         );
     }
-    assert_eq!(wide.hit(20, 5), document.find("icon"));
+    assert_eq!(wide.target(20, 5), document.find("icon"));
     let narrow = layout(&document, "", Available::Definite(56));
     let rows = lines(&narrow);
     assert!(rows.len() > 1);
@@ -164,7 +164,7 @@ fn direction() {
     assert!(texts[0].rect.x < picture.rect.x);
     assert!(texts[1].rect.x >= picture.rect.x + picture.rect.width);
     assert_eq!(
-        layout.hit(picture.rect.x + 2, picture.rect.y + 2),
+        layout.target(picture.rect.x + 2, picture.rect.y + 2),
         document.find("icon")
     );
     for fragment in texts {

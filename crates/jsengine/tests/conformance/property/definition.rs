@@ -1,4 +1,4 @@
-use crate::native::Bare;
+use crate::native::Host;
 use jsengine::{Access, Atom, Content, Engine, Failure, Property, Value};
 
 fn data(value: Value, writable: bool, configurable: bool) -> Property {
@@ -102,7 +102,7 @@ fn identities() {
             .configure(&object, &zero, data(Value::Number(-0.0), false, false))
             .unwrap()
     );
-    let foreign = Engine::default().execute("Symbol();", &mut Bare).unwrap();
+    let foreign = Engine::default().execute("Symbol();", &mut Host).unwrap();
     let Value::Symbol(symbol) = foreign else {
         unreachable!()
     };
@@ -119,7 +119,7 @@ fn identities() {
 #[test]
 fn arrays() {
     let mut engine = Engine::default();
-    let array = engine.execute("[1, 2, 3];", &mut Bare).unwrap();
+    let array = engine.execute("[1, 2, 3];", &mut Host).unwrap();
     let key = Atom::String("length".into());
     let length = Property {
         content: Content::Data {
@@ -157,7 +157,7 @@ fn accessors() {
             .unwrap()
     );
     let getter = engine
-        .execute("(function () { return 7; });", &mut Bare)
+        .execute("(function () { return 7; });", &mut Host)
         .unwrap();
     let property = Property {
         content: Content::Accessor {
@@ -170,7 +170,7 @@ fn accessors() {
     assert!(engine.configure(&object, &key, property.clone()).unwrap());
     assert_eq!(
         engine
-            .read(&Access::direct(&object, "value"), &mut Bare)
+            .read(&Access::direct(&object, "value"), &mut Host)
             .unwrap(),
         Value::Number(7.0)
     );

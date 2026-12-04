@@ -1,10 +1,10 @@
-use shared::cache::{Cost, Manager, Policy, Resource};
+use shared::cache::{Cost, Policy, Registry, Resource};
 use std::sync::Arc;
 
 #[test]
 fn identity() {
-    let manager = Manager::default();
-    let mut cache = manager
+    let registry = Registry::default();
+    let mut cache = registry
         .register("replacement", Policy::bounded(2, 8))
         .unwrap();
     let key = Arc::new(1);
@@ -27,8 +27,8 @@ fn charged(resource: Resource) -> Cost {
 }
 #[test]
 fn accounting() {
-    let manager = Manager::default();
-    let mut cache = manager
+    let registry = Registry::default();
+    let mut cache = registry
         .register("replacement", Policy::bounded(2, 12))
         .unwrap();
     let a = Resource::new(4);
@@ -45,8 +45,8 @@ fn accounting() {
 }
 #[test]
 fn rejection() {
-    let manager = Manager::default();
-    let mut cache = manager
+    let registry = Registry::default();
+    let mut cache = registry
         .register("replacement", Policy::bounded(1, 4))
         .unwrap();
     assert!(cache.replace(&1, 2, Cost::new(4)).is_err());
@@ -67,8 +67,10 @@ fn rejection() {
 #[test]
 fn borrowing() {
     struct Value(usize);
-    let manager = Manager::default();
-    let mut cache = manager.register("borrowed", Policy::bounded(2, 8)).unwrap();
+    let registry = Registry::default();
+    let mut cache = registry
+        .register("borrowed", Policy::bounded(2, 8))
+        .unwrap();
     cache.insert(1, Value(10), 4);
     cache.insert(2, Value(20), 4);
     assert_eq!(cache.lookup(&1).unwrap().0, 10);
@@ -90,7 +92,7 @@ fn borrowing() {
     assert_eq!(cache.stats().hits, hits);
     cache.configure(Policy::bounded(2, 8)).unwrap();
     assert_eq!(cache.lookup(&1).unwrap().0, 40);
-    manager
+    registry
         .command(cache.id(), shared::cache::Command::Clear)
         .unwrap();
     cache.maintain();

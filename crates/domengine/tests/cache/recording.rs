@@ -1,18 +1,18 @@
 use domengine::{Capture, Painter, Pipeline, Sheet, html, style::Resolver};
 use fixtures::Text;
-use shared::cache::Manager;
+use shared::cache::Registry;
 use std::time::Instant;
 
 const SAMPLES: usize = 30;
 const WARMUPS: usize = 3;
 
 fn exercise(count: usize, enabled: bool) -> Vec<serde_json::Value> {
-    let manager = Manager::default();
+    let registry = Registry::default();
     let config = config::Store::default();
     config.set("paint.routing", enabled.into());
-    let mut painter = Painter::configured(&manager, config).unwrap();
-    let mut pipeline = Pipeline::managed(Text, &manager).unwrap();
-    let mut capture = Capture::new(Resolver::managed(Sheet::default(), &manager).unwrap());
+    let mut painter = Painter::configured(&registry, config).unwrap();
+    let mut pipeline = Pipeline::managed(Text, &registry).unwrap();
+    let mut capture = Capture::new(Resolver::managed(Sheet::default(), &registry).unwrap());
     let mut document = html::parse(&format!(
         "<div id='body' style='height:64px;overflow:hidden;'>{}</div>",
         "<p>Alpha beta</p>".repeat(count)
@@ -40,7 +40,7 @@ fn exercise(count: usize, enabled: bool) -> Vec<serde_json::Value> {
                 pipeline.build(input, super::constraints(128))
             })
             .unwrap();
-        let before = requests(&manager);
+        let before = requests(&registry);
         let start = Instant::now();
         let items = painter.build(&current).unwrap();
         let elapsed = start.elapsed().as_nanos();
@@ -60,7 +60,7 @@ fn exercise(count: usize, enabled: bool) -> Vec<serde_json::Value> {
             );
         }
         if sample >= WARMUPS {
-            observations.push(serde_json::json!({"count":count,"enabled":enabled,"sample":sample,"elapsed":elapsed,"lookups":requests(&manager)-before,"work":work}));
+            observations.push(serde_json::json!({"count":count,"enabled":enabled,"sample":sample,"elapsed":elapsed,"lookups":requests(&registry)-before,"work":work}));
         }
         previous = current;
     }
@@ -83,8 +83,8 @@ fn composition() {
     );
 }
 
-fn requests(manager: &Manager) -> u64 {
-    manager
+fn requests(registry: &Registry) -> u64 {
+    registry
         .inspect()
         .into_iter()
         .find(|cache| cache.name == "subsequences")

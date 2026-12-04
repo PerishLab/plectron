@@ -1,12 +1,12 @@
 mod diagnostic;
 mod initializer;
 mod location;
-use super::native::Bare;
+use super::native::Host;
 use jsengine::{Engine, Failure, Value};
 
 fn evaluate(source: &str) -> Value {
     let mut engine = Engine::default();
-    engine.execute(source, &mut Bare).unwrap_or_else(|failure| {
+    engine.execute(source, &mut Host).unwrap_or_else(|failure| {
         panic!("{}: {source}", engine.diagnostic(&failure));
     })
 }
@@ -35,12 +35,12 @@ fn values() {
     );
     let mut engine = Engine::default();
     let failure = engine
-        .execute("const value = {}; throw value;", &mut Bare)
+        .execute("const value = {}; throw value;", &mut Host)
         .unwrap_err();
     let Failure::Throw(value) = failure else {
         panic!("expected throw")
     };
-    assert_eq!(value, engine.execute("value;", &mut Bare).unwrap());
+    assert_eq!(value, engine.execute("value;", &mut Host).unwrap());
 }
 
 #[test]
@@ -203,7 +203,7 @@ fn parsing() {
         "for (let n of [1]) { (function () { try {} finally { continue; } }); }",
     ] {
         let mut engine = Engine::default();
-        let failure = engine.execute(source, &mut Bare).unwrap_err();
+        let failure = engine.execute(source, &mut Host).unwrap_err();
         let Failure::Throw(value) = failure else {
             panic!("expected SyntaxError: {source}")
         };
@@ -214,14 +214,14 @@ fn parsing() {
         );
     }
     let mut engine = Engine::default();
-    engine.execute("let marker = 0;", &mut Bare).unwrap();
+    engine.execute("let marker = 0;", &mut Host).unwrap();
     assert!(
         engine
-            .execute("marker = 1; try {} catch (e) { const e = 1; }", &mut Bare)
+            .execute("marker = 1; try {} catch (e) { const e = 1; }", &mut Host)
             .is_err()
     );
     assert_eq!(
-        engine.execute("marker;", &mut Bare).unwrap(),
+        engine.execute("marker;", &mut Host).unwrap(),
         Value::Number(0.0)
     );
 }
@@ -251,9 +251,9 @@ fn identity() {
         Value::Text("x".into())
     );
     let mut engine = Engine::default();
-    engine.execute("let marker = 0;", &mut Bare).unwrap();
+    engine.execute("let marker = 0;", &mut Host).unwrap();
     let failure = engine
-        .execute("marker = 1; let marker = 2;", &mut Bare)
+        .execute("marker = 1; let marker = 2;", &mut Host)
         .unwrap_err();
     let Failure::Throw(value) = failure else {
         panic!("expected SyntaxError")
@@ -263,7 +263,7 @@ fn identity() {
         Value::Text("SyntaxError".into())
     );
     assert_eq!(
-        engine.execute("marker;", &mut Bare).unwrap(),
+        engine.execute("marker;", &mut Host).unwrap(),
         Value::Number(0.0)
     );
 }

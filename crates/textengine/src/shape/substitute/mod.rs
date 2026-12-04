@@ -1,5 +1,5 @@
-mod context;
 mod replacement;
+mod sequence;
 use super::{
     buffer::Buffer,
     plan::{Plan, Subtable},
@@ -28,9 +28,9 @@ impl Buffer {
         &mut self,
         index: usize,
         lookup: &[Subtable<'_>],
-        context: (&Plan<'_>, usize),
+        sequence: (&Plan<'_>, usize),
     ) -> Result<Option<usize>, Problem> {
-        if context.1 > 16 {
+        if sequence.1 > 16 {
             return Err(Problem::Budget);
         }
         for table in lookup {
@@ -39,7 +39,7 @@ impl Buffer {
                 continue;
             }
             let result = if matches!(table.kind, 5 | 6) {
-                self.context(index, table, context)?
+                self.sequence(index, table, sequence)?
             } else {
                 self.replace(index, table)?
             };

@@ -34,13 +34,13 @@ fn local() {
             .iter()
             .any(|node| node.content == "retained")
     );
-    assert_eq!(page.hit(8, 8).frame(), initial.id());
+    assert_eq!(page.locate(8, 8).frame(), initial.id());
     let frame = page.frame().unwrap();
     assert_eq!(frame.extent(), resized);
     assert_ne!(frame.scene().id(), initial.scene().id());
     assert_eq!(page.inspect().revision, before.revision);
     page.acknowledge(frame.id()).unwrap();
-    assert_eq!(page.hit(8, 8).frame(), frame.id());
+    assert_eq!(page.locate(8, 8).frame(), frame.id());
     assert!(
         page.resize(Extent {
             width: 0,

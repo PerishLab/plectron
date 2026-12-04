@@ -71,7 +71,7 @@ fn retained() {
         assert_eq!(snapshot.active, 0);
         assert_eq!(snapshot.bytes, 100_000);
         assert_eq!(snapshot.completed, 1);
-        assert!(snapshot.first.is_some());
+        assert!(snapshot.latency.is_some());
         assert!(snapshot.waits > 0);
     }
 }
@@ -129,5 +129,5 @@ fn empty() {
     client.close().unwrap();
     worker.join().unwrap();
     assert_eq!(monitor.snapshot().completed, 1);
-    assert_eq!(monitor.snapshot().first, None);
+    assert_eq!(monitor.snapshot().latency, None);
 }

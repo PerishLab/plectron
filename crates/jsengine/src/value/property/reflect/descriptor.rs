@@ -7,7 +7,7 @@ impl Engine {
         args: &[Value],
         host: &mut impl Addons,
     ) -> Result<Value, Failure> {
-        let key = self.reflectkey(args)?;
+        let key = self.decode(args)?;
         let Some(property) = self.observing(target, &key, host)? else {
             return Ok(Value::Undefined);
         };
@@ -20,11 +20,11 @@ impl Engine {
         args: &[Value],
         host: &mut impl Addons,
     ) -> Result<Value, Failure> {
-        let key = self.reflectkey(args)?;
+        let key = self.decode(args)?;
         let value = args.get(2).cloned().unwrap_or(Value::Undefined);
         let descriptor = self.parsing(&value, host)?;
         Ok(Value::Boolean(
-            self.definingown(target, &key, descriptor, host)?,
+            self.specify(target, &key, descriptor, host)?,
         ))
     }
 }

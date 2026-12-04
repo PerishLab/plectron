@@ -105,11 +105,11 @@ fn compare(current: History<'_>, previous: History<'_>) -> Data {
     let (facts, records) = current;
     let (oldfacts, oldrecords) = previous;
     let nodes = facts.entities();
-    let oldnodes = oldfacts.entities();
+    let previous = oldfacts.entities();
     let current = ranks(facts, |entity| {
         oldfacts
             .slot(entity.id)
-            .is_some_and(|slot| oldnodes[slot].parent == entity.parent)
+            .is_some_and(|slot| previous[slot].parent == entity.parent)
     });
     let prior = ranks(oldfacts, |entity| {
         facts
@@ -127,13 +127,13 @@ fn compare(current: History<'_>, previous: History<'_>) -> Data {
             changed.push(entity.id);
             continue;
         };
-        let old = &oldnodes[oldslot];
-        let oldrecord = &oldrecords[oldslot];
+        let old = &previous[oldslot];
+        let original = &oldrecords[oldslot];
         let shifted = entity.parent != old.parent;
         let origin = entity.source != old.source
             || entity.role != old.role
             || entity.boundary != old.boundary;
-        let record = record.matches(oldrecord) || record.same(oldrecord);
+        let record = record.matches(original) || record.same(original);
         let revised = entity.version != old.version || origin || !record;
         let ordered = current[slot] != prior[oldslot];
         push(&mut moved, entity.id, shifted);
@@ -141,7 +141,7 @@ fn compare(current: History<'_>, previous: History<'_>) -> Data {
         push(&mut reordered, entity.id, ordered);
         push(&mut changed, entity.id, shifted || revised || ordered);
     }
-    let retired = oldnodes
+    let retired = previous
         .iter()
         .filter_map(|entity| facts.slot(entity.id).is_none().then_some(entity.id))
         .collect::<Vec<_>>();

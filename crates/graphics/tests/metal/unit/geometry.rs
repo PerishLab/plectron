@@ -72,7 +72,7 @@ fn leases() {
     };
     let weak = std::sync::Arc::downgrade(coverage);
     let first = metal.submit(&original).unwrap();
-    let firstpixels = Cpu.submit(&original).unwrap();
+    let baseline = Cpu.submit(&original).unwrap();
     let colored = pass(&mut preparation, 4, 0xff0000);
     let second = metal.submit(&colored).unwrap();
     assert_eq!(metal.inspect(Resource::Paths).requests, 2);
@@ -80,8 +80,8 @@ fn leases() {
     let moved = pass(&mut preparation, 8, 0x004400);
     let third = metal.submit(&moved).unwrap();
     assert_eq!(metal.resources(Resource::Paths).stats.evicted, 1);
-    let secondpixels = Cpu.submit(&colored).unwrap();
-    let thirdpixels = Cpu.submit(&moved).unwrap();
+    let recolored = Cpu.submit(&colored).unwrap();
+    let translated = Cpu.submit(&moved).unwrap();
     drop(original);
     drop(colored);
     drop(moved);
@@ -90,9 +90,9 @@ fn leases() {
     metal.cache(Resource::Paths, Command::Destroy).unwrap();
     assert!(metal.resources(Resource::Paths).closed);
     assert!(!metal.resources(Resource::Textures).closed);
-    verify(&mut metal, first, firstpixels);
-    verify(&mut metal, second, secondpixels);
-    verify(&mut metal, third, thirdpixels);
+    verify(&mut metal, first, baseline);
+    verify(&mut metal, second, recolored);
+    verify(&mut metal, third, translated);
     let original = frame(4, 0);
     let work = metal.render(&original).unwrap();
     verify(&mut metal, work, Cpu.render(&original).unwrap());

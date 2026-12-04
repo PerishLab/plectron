@@ -72,7 +72,7 @@ impl Snapshot {
             audit,
             pages,
         } = evaluation;
-        let collectionscope = (!audit)
+        let scope = (!audit)
             .then(|| prediction.as_ref().and_then(Prediction::collection))
             .flatten();
         let retained = previous.filter(|(previous, generation)| {
@@ -98,10 +98,10 @@ impl Snapshot {
             view::collect(
                 &tree,
                 geometry,
-                view::Context {
+                view::History {
                     current,
                     previous,
-                    scope: collectionscope,
+                    scope,
                     pages,
                 },
             )?

@@ -7,8 +7,8 @@ fn reconciliation() {
     let inner = space(&initial, "inner");
     let scene = initial.scene.unwrap();
     page.pan(scene, inner, i64::MAX).unwrap();
-    let inflight = page.frame().unwrap();
-    assert_eq!(inflight.visual().offset(inner), 56);
+    let issued = page.frame().unwrap();
+    assert_eq!(issued.visual().offset(inner), 56);
     assert_eq!(
         page.inspect().scrolling.last().unwrap().cause,
         change::Cause::Program
@@ -21,7 +21,7 @@ fn reconciliation() {
         change::Cause::Layout
     );
     assert!(page.pan(scene, inner, -1).is_err());
-    page.acknowledge(inflight.id()).unwrap();
+    page.acknowledge(issued.id()).unwrap();
     assert_eq!(page.inspect().shown.unwrap().offset(inner), 56);
     let reduced = accept(&mut page);
     assert_eq!(reduced.visual().offset(inner), 16);
@@ -37,7 +37,7 @@ fn reconciliation() {
 }
 
 #[test]
-fn endanchoring() {
+fn following() {
     let mut page = setup();
     let initial = page.inspect();
     let inner = space(&initial, "inner");
@@ -72,7 +72,7 @@ fn endanchoring() {
 }
 
 #[test]
-fn anchorfallback() {
+fn rebasing() {
     let mut page = setup();
     let initial = page.inspect();
     let inner = space(&initial, "inner");
@@ -159,11 +159,11 @@ fn projection() {
     let mut page = setup();
     let initial = page.inspect();
     let inner = space(&initial, "inner");
-    let before = initial.scrollwork;
+    let before = initial.projection;
     let mapping = initial.mapping;
     page.pan(initial.scene.unwrap(), inner, 8).unwrap();
     let current = page.inspect();
-    let moved = current.scrollwork;
+    let moved = current.projection;
     assert_eq!(moved.updates, before.updates + 1);
     assert_eq!(moved.incremental, before.incremental + 1);
     assert_eq!(moved.rebuilds, before.rebuilds);
@@ -177,7 +177,7 @@ fn projection() {
     page.evaluate("document.getElementById('a').setText('changed');")
         .unwrap();
     page.render().unwrap();
-    let changed = page.inspect().scrollwork;
+    let changed = page.inspect().projection;
     assert_eq!(changed.updates, moved.updates + 1);
     assert_eq!(changed.rebuilds, moved.rebuilds + 1);
     assert_eq!(changed.incremental, moved.incremental);
@@ -217,7 +217,7 @@ fn replay() {
 }
 
 #[test]
-fn rangechange() {
+fn resizing() {
     let mut page = setup();
     page.evaluate("let payload = ''; const inner = document.getElementById('inner'); inner.addEventListener('scroll', (event) => { payload = event.scroll.offset + ':' + event.scroll.range + ':' + event.scroll.edge + ':' + event.scroll.causes[0] + ':' + event.scroll.causes[1]; bridge.postMessage('change'); });")
         .unwrap();
@@ -276,7 +276,7 @@ fn order() {
 }
 
 #[test]
-fn controllerlease() {
+fn leasing() {
     let mut page = setup();
     assert!(
         page.evaluate("scroll.attach(document.getElementById('inner'));")

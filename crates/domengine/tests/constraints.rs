@@ -1,7 +1,7 @@
 use ::fixtures::Text;
 use domengine::layout::State;
 use domengine::{Available, Constraints, Content, Extent, Input, Layout, Pipeline, Sheet, html};
-use shared::cache::Manager;
+use shared::cache::Registry;
 
 #[test]
 fn sizing() {
@@ -59,8 +59,8 @@ fn sizing() {
             height: 100
         }
     );
-    assert_eq!(layout.hit(4, 24), None);
-    assert_eq!(layout.hit(4, 18), document.find("text"));
+    assert_eq!(layout.target(4, 24), None);
+    assert_eq!(layout.target(4, 18), document.find("text"));
 }
 
 #[test]
@@ -125,10 +125,10 @@ fn boundaries() {
 fn propagation() {
     let document = html::parse("<div><p>ABCD</p><p>EFGH</p></div>").unwrap();
     let input = Input::capture(&document, &Sheet::parse("").unwrap()).unwrap();
-    let manager = Manager::default();
+    let registry = Registry::default();
     let config = config::Store::default();
     config.set("layout.impact", true.into());
-    let mut pipeline = Pipeline::configured(Text, &manager, config).unwrap();
+    let mut pipeline = Pipeline::configured(Text, &registry, config).unwrap();
     pipeline
         .build(
             &input,

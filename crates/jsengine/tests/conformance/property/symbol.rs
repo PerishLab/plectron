@@ -1,4 +1,4 @@
-use crate::native::Bare;
+use crate::native::Host;
 use jsengine::{Atom, Engine, Value};
 
 #[test]
@@ -17,7 +17,7 @@ fn identity() {
     ] {
         let mut engine = Engine::default();
         let result = engine
-            .execute(source, &mut Bare)
+            .execute(source, &mut Host)
             .unwrap_or_else(|failure| panic!("{}: {source}", engine.diagnostic(&failure)));
         assert_eq!(result, Value::Boolean(true), "{source}");
     }
@@ -31,7 +31,7 @@ fn intrinsics() {
             "const descriptor = Reflect.getOwnPropertyDescriptor(Symbol, '{name}'); descriptor.value === Symbol.{name} && descriptor.writable === false && descriptor.enumerable === false && descriptor.configurable === false;"
         );
         let result = engine
-            .execute(&source, &mut Bare)
+            .execute(&source, &mut Host)
             .unwrap_or_else(|failure| panic!("{}: {source}", engine.diagnostic(&failure)));
         assert_eq!(result, Value::Boolean(true), "{source}");
     }
@@ -45,7 +45,7 @@ fn reflection() {
     ] {
         let mut engine = Engine::default();
         let result = engine
-            .execute(source, &mut Bare)
+            .execute(source, &mut Host)
             .unwrap_or_else(|failure| panic!("{}: {source}", engine.diagnostic(&failure)));
         assert_eq!(result, Value::Boolean(true), "{source}");
     }
@@ -54,12 +54,12 @@ fn reflection() {
 #[test]
 fn ordering() {
     let mut engine = Engine::default();
-    let symbol = engine.execute("Symbol('first');", &mut Bare).unwrap();
+    let symbol = engine.execute("Symbol('first');", &mut Host).unwrap();
     engine.register("first", symbol.clone()).unwrap();
     let object = engine
         .execute(
             "const value = {later: 1, 2: 2, [first]: 3, earlier: 4, 0: 5}; value;",
-            &mut Bare,
+            &mut Host,
         )
         .unwrap();
     assert_eq!(
@@ -81,7 +81,7 @@ fn ordering() {
 fn ownership() {
     let mut source = Engine::default();
     let symbol = source
-        .execute("Symbol();", &mut Bare)
+        .execute("Symbol();", &mut Host)
         .unwrap_or_else(|failure| panic!("{}", source.diagnostic(&failure)));
     let mut other = Engine::default();
     assert!(
@@ -94,10 +94,10 @@ fn ownership() {
 #[test]
 fn integrity() {
     let mut engine = Engine::default();
-    let symbol = engine.execute("Symbol();", &mut Bare).unwrap();
+    let symbol = engine.execute("Symbol();", &mut Host).unwrap();
     engine.register("key", symbol.clone()).unwrap();
     let object = engine
-        .execute("({plain: 1, [key]: 2});", &mut Bare)
+        .execute("({plain: 1, [key]: 2});", &mut Host)
         .unwrap();
     let Value::Symbol(symbol) = symbol else {
         unreachable!()
@@ -110,7 +110,7 @@ fn integrity() {
     engine.set(&object, "plain", Value::Number(4.0)).unwrap();
     assert!(engine.delete(&object, &key).unwrap());
     assert!(!engine.has(&object, &key).unwrap());
-    let array = engine.execute("[1];", &mut Bare).unwrap();
+    let array = engine.execute("[1];", &mut Host).unwrap();
     assert!(
         !engine
             .delete(&array, &Atom::String("length".into()))
@@ -134,7 +134,7 @@ fn operators() {
     ] {
         let mut engine = Engine::default();
         let result = engine
-            .execute(source, &mut Bare)
+            .execute(source, &mut Host)
             .unwrap_or_else(|failure| panic!("{}: {source}", engine.diagnostic(&failure)));
         assert_eq!(result, Value::Boolean(true), "{source}");
     }

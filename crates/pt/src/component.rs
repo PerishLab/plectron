@@ -14,7 +14,7 @@ struct Parser<'a> {
     listeners: String,
     count: usize,
     refs: BTreeMap<String, String>,
-    handlers: BTreeSet<String>,
+    callbacks: BTreeSet<String>,
     text: bool,
 }
 
@@ -27,7 +27,7 @@ impl<'a> Parser<'a> {
             listeners: String::new(),
             count: 0,
             refs: BTreeMap::new(),
-            handlers: BTreeSet::new(),
+            callbacks: BTreeSet::new(),
             text: false,
         }
     }
@@ -122,7 +122,7 @@ impl<'a> Parser<'a> {
                 self.code
                     .push_str(&format!("{variable}.setAttribute({key:?}, {value:?});\n"));
             } else if let Some(event) = key.strip_prefix('@') {
-                self.handlers.insert(value.clone());
+                self.callbacks.insert(value.clone());
                 self.listeners.push_str(&format!(
                     "{variable}.addEventListener({event:?}, handlers.{value}, {{scope: scope}});\n"
                 ));

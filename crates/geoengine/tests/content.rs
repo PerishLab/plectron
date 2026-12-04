@@ -88,7 +88,7 @@ fn qualityidentity() {
 }
 
 #[test]
-fn signaturefields() {
+fn signatures() {
     let id = Id::fresh();
     let original = layout(id, ([10, 10], [10, 10], false), None, None);
     let overflow = layout(id, ([10, 10], [11, 10], false), None, Some(&original));
@@ -125,7 +125,7 @@ fn cyclicflow() {
 }
 
 #[test]
-fn closedflow() {
+fn closure() {
     let root = Id::fresh();
     let child = Id::fresh();
     let graph = |entities, flows| Graph {
@@ -169,7 +169,7 @@ fn closedflow() {
 }
 
 #[test]
-fn graphshape() {
+fn topology() {
     let root = Id::fresh();
     let branch = Id::fresh();
     let leaf = Id::fresh();

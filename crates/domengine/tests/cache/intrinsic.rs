@@ -1,7 +1,7 @@
 use super::{check, pixels};
 use domengine::{Input, Layout, Pipeline, Sheet, html};
 use fixtures::Text;
-use shared::cache::{Command, Manager, Policy};
+use shared::cache::{Command, Policy, Registry};
 
 fn config() -> config::Store {
     let config = config::Store::default();
@@ -15,8 +15,8 @@ fn config() -> config::Store {
 #[test]
 fn constraints() {
     let config = config();
-    let manager = Manager::default();
-    let mut pipeline = Pipeline::configured(Text, &manager, config).unwrap();
+    let registry = Registry::default();
+    let mut pipeline = Pipeline::configured(Text, &registry, config).unwrap();
     let mut document = html::parse("<div id='root' style='display: flex;'><p id='child' style='width: 80px;'>A B C</p><p>DE</p></div>").unwrap();
     let first = check(&document, &mut pipeline, 64);
     let original = pixels(&first);
@@ -61,21 +61,21 @@ fn constraints() {
 #[test]
 fn lifecycle() {
     let config = config();
-    let manager = Manager::default();
-    let mut pipeline = Pipeline::configured(Text, &manager, config.clone()).unwrap();
+    let registry = Registry::default();
+    let mut pipeline = Pipeline::configured(Text, &registry, config.clone()).unwrap();
     let document = html::parse("<div style='display: flex;'><p>ABC</p><p>DEF</p></div>").unwrap();
     check(&document, &mut pipeline, 64);
-    let id = manager
+    let id = registry
         .inspect()
         .iter()
         .find(|cache| cache.name == "intrinsic")
         .unwrap()
         .id;
-    manager.command(id, Command::Clear).unwrap();
+    registry.command(id, Command::Clear).unwrap();
     check(&document, &mut pipeline, 64);
     check(&document, &mut pipeline, 64);
     assert!(pipeline.inspect().intrinsic.hits > 0);
-    manager
+    registry
         .command(
             id,
             Command::Configure {
@@ -84,7 +84,7 @@ fn lifecycle() {
         )
         .unwrap();
     check(&document, &mut pipeline, 64);
-    let cache = manager
+    let cache = registry
         .inspect()
         .into_iter()
         .find(|cache| cache.id == id)
@@ -99,11 +99,11 @@ fn lifecycle() {
     assert_eq!(pipeline.inspect().intrinsic.hits, 0);
     config.remove("layout.intrinsic");
     check(&document, &mut pipeline, 64);
-    manager.command(id, Command::Destroy).unwrap();
+    registry.command(id, Command::Destroy).unwrap();
     check(&document, &mut pipeline, 64);
     assert_eq!(pipeline.inspect().intrinsic.hits, 0);
     assert!(
-        manager
+        registry
             .inspect()
             .iter()
             .find(|cache| cache.id == id)
@@ -111,15 +111,15 @@ fn lifecycle() {
             .closed
     );
     pipeline.close();
-    assert!(manager.inspect().iter().all(|cache| cache.closed));
+    assert!(registry.inspect().iter().all(|cache| cache.closed));
 }
 
 #[test]
 fn fonts() {
     let config = config();
-    let manager = Manager::default();
+    let registry = Registry::default();
     let fonts = fixtures::catalog();
-    let mut pipeline = Pipeline::configured(fonts.clone(), &manager, config).unwrap();
+    let mut pipeline = Pipeline::configured(fonts.clone(), &registry, config).unwrap();
     let document =
         html::parse("<div style='display: flex; font-family: lato;'><p>ABC</p><p>DEFG</p></div>")
             .unwrap();
@@ -147,8 +147,8 @@ fn fonts() {
 #[test]
 fn invalid() {
     let config = config();
-    let manager = Manager::default();
-    let mut pipeline = Pipeline::configured(Text, &manager, config.clone()).unwrap();
+    let registry = Registry::default();
+    let mut pipeline = Pipeline::configured(Text, &registry, config.clone()).unwrap();
     let document = html::parse("<div style='display: flex;'><p>ABC</p></div>").unwrap();
     let input = Input::capture(&document, &Sheet::default()).unwrap();
     for value in [config::Value::Null, true.into(), "bad".into()] {

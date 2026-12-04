@@ -10,7 +10,7 @@ mod style;
 use ::fixtures::Text;
 use domengine::{Constraints, Document, Extent, Input, Layout, Pipeline, Sheet, html};
 use graphics::shared::{Backend, Cpu, Frame, Scene, Visual};
-use shared::cache::Manager;
+use shared::cache::Registry;
 
 fn constraints(width: usize) -> Constraints {
     Constraints::viewport(Extent { width, height: 128 })
@@ -19,13 +19,13 @@ fn constraints(width: usize) -> Constraints {
 fn eager() -> Pipeline<Text> {
     let config = config::Store::default();
     config.set("layout.recurrence", 0.into());
-    Pipeline::configured(Text, &Manager::default(), config).unwrap()
+    Pipeline::configured(Text, &Registry::default(), config).unwrap()
 }
 
-fn managed(manager: &Manager) -> Pipeline<Text> {
+fn managed(registry: &Registry) -> Pipeline<Text> {
     let config = config::Store::default();
     config.set("layout.recurrence", 0.into());
-    Pipeline::configured(Text, manager, config).unwrap()
+    Pipeline::configured(Text, registry, config).unwrap()
 }
 
 fn check(document: &Document, pipeline: &mut Pipeline<Text>, width: usize) -> Layout {
@@ -37,7 +37,7 @@ fn check(document: &Document, pipeline: &mut Pipeline<Text>, width: usize) -> La
     assert_eq!(actual.fragments(), expected.fragments());
     for y in (0..128).step_by(8) {
         for x in (0..width).step_by(8) {
-            assert_eq!(actual.hit(x, y), expected.hit(x, y));
+            assert_eq!(actual.target(x, y), expected.target(x, y));
         }
     }
     actual
@@ -92,12 +92,12 @@ fn locality() {
     assert!(top(&after) > top(&before));
     check(&document, &mut pipeline, 96);
     assert!(pipeline.inspect().cold > 0);
-    let boxnode = document.find("box").unwrap();
-    document.append(boxnode, b).unwrap();
+    let container = document.find("box").unwrap();
+    document.append(container, b).unwrap();
     check(&document, &mut pipeline, 96);
-    document.remove(boxnode, b).unwrap();
+    document.remove(container, b).unwrap();
     check(&document, &mut pipeline, 96);
-    document.append(boxnode, b).unwrap();
+    document.append(container, b).unwrap();
     check(&document, &mut pipeline, 96);
     document.attribute(b, "style", "display: none;").unwrap();
     check(&document, &mut pipeline, 96);

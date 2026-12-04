@@ -76,7 +76,7 @@ fn propagation() {
 }
 
 #[test]
-fn remapping() {
+fn reindexing() {
     let root = Id::fresh();
     let child = Id::fresh();
     let previous = facts(
@@ -157,19 +157,19 @@ fn alignment() {
 }
 
 #[test]
-fn boundaryclosure() {
+fn containment() {
     let root = Id::fresh();
     let boundary = Id::fresh();
     let child = Id::fresh();
     let make = |version| {
-        let mut boundaryentity = entity(boundary, 1, Some(root), 1..2);
-        boundaryentity.boundary = true;
+        let mut shell = entity(boundary, 1, Some(root), 1..2);
+        shell.boundary = true;
         facts(
             (version, root),
             Graph {
                 entities: vec![
                     entity(root, 1, None, 0..1),
-                    boundaryentity,
+                    shell,
                     entity(child, version, Some(boundary), 2..2),
                 ]
                 .into(),

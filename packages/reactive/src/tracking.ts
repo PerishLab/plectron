@@ -1,6 +1,6 @@
 import { create as arrays } from "./array.ts";
 import { same } from "./value.ts";
-import type { Context, Entry, Kind, Mutation, Proxy as Instance, Unit } from "./model.ts";
+import type { State, Entry, Kind, Mutation, Proxy as Instance, Unit } from "./model.ts";
 
 export const changed = (before: PropertyDescriptor, after: PropertyDescriptor) => {
     if (before === undefined || after === undefined) { return true; }
@@ -8,7 +8,7 @@ export const changed = (before: PropertyDescriptor, after: PropertyDescriptor) =
     return !same(before.value, after.value);
 };
 
-export const create = (context: Context) => {
+export const create = (context: State) => {
     let entries = new WeakMap<object, Instance>();
     const unwrap = <T>(value: T): T => {
         const entry = entries.get(value as object);

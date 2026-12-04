@@ -1,4 +1,4 @@
-use super::super::native::Bare;
+use super::super::native::Host;
 use jsengine::{Addons, Engine, Failure, Fault, Invocation, Source, Value};
 
 fn check(failure: &Failure, identity: u64, expected: &str) {
@@ -16,15 +16,15 @@ fn parameters() {
         let mut engine = Engine::default();
         let source = Source::new(text);
         let identity = source.identity();
-        let callback = engine.source(&source, &mut Bare).unwrap();
+        let callback = engine.source(&source, &mut Host).unwrap();
         let root = engine.retain(&callback).unwrap();
         drop(source);
         engine
-            .source(&Source::new("const unrelated = '𐐀';"), &mut Bare)
+            .source(&Source::new("const unrelated = '𐐀';"), &mut Host)
             .unwrap();
-        engine.collect(&mut Bare).unwrap();
+        engine.collect(&mut Host).unwrap();
         let failure = engine
-            .call(engine.held(root).unwrap(), Vec::new(), &mut Bare)
+            .call(engine.held(root).unwrap(), Vec::new(), &mut Host)
             .unwrap_err();
         check(&failure, identity, "missing");
         assert!(failure.thrown().is_some());
@@ -33,7 +33,7 @@ fn parameters() {
                 .call(
                     engine.held(root).unwrap(),
                     vec![Value::Number(7.0)],
-                    &mut Bare
+                    &mut Host
                 )
                 .unwrap(),
             Value::Number(7.0)
@@ -46,12 +46,12 @@ fn parameters() {
 fn caller() {
     let mut engine = Engine::default();
     let definition = Source::new("const fail = function (value = missing) { return value; };");
-    engine.source(&definition, &mut Bare).unwrap();
+    engine.source(&definition, &mut Host).unwrap();
     let caller = Source::new("fail();");
-    let failure = engine.source(&caller, &mut Bare).unwrap_err();
+    let failure = engine.source(&caller, &mut Host).unwrap_err();
     check(&failure, definition.identity(), "missing");
     let caller = Source::new("try { fail(); } catch {} throw 'caller';");
-    let failure = engine.source(&caller, &mut Bare).unwrap_err();
+    let failure = engine.source(&caller, &mut Host).unwrap_err();
     check(&failure, caller.identity(), "throw 'caller';");
 }
 
@@ -61,8 +61,8 @@ fn asynchronous() {
     let source = Source::new(
         "const fail = async function (value = missing) { return value; }; fail().then();",
     );
-    engine.source(&source, &mut Bare).unwrap();
-    engine.checkpoint(&mut Bare).unwrap();
+    engine.source(&source, &mut Host).unwrap();
+    engine.checkpoint(&mut Host).unwrap();
     let failures = engine.rejections();
     assert_eq!(failures.len(), 1);
     check(&failures[0], source.identity(), "missing");
@@ -78,13 +78,13 @@ fn fields() {
         let mut engine = Engine::default();
         let source = Source::new(text);
         let identity = source.identity();
-        let constructor = engine.source(&source, &mut Bare).unwrap();
+        let constructor = engine.source(&source, &mut Host).unwrap();
         let root = engine.retain(&constructor).unwrap();
         drop(source);
-        engine.execute("const unrelated = 1;", &mut Bare).unwrap();
-        engine.collect(&mut Bare).unwrap();
+        engine.execute("const unrelated = 1;", &mut Host).unwrap();
+        engine.collect(&mut Host).unwrap();
         let failure = engine
-            .construct(engine.held(root).unwrap(), Vec::new(), &mut Bare)
+            .construct(engine.held(root).unwrap(), Vec::new(), &mut Host)
             .unwrap_err();
         check(
             &failure,
@@ -103,7 +103,7 @@ fn fields() {
 fn immediate() {
     let mut engine = Engine::default();
     let source = Source::new("const text = '𐐀'; class Example { static value = missing; }");
-    let failure = engine.source(&source, &mut Bare).unwrap_err();
+    let failure = engine.source(&source, &mut Host).unwrap_err();
     check(&failure, source.identity(), "missing");
     assert_eq!(
         failure.site().unwrap().span.start,
@@ -118,7 +118,7 @@ fn naming() {
         "const defaults = function (callback = function () {}, arrow = () => 1, model = class {}) { return callback.name === 'callback' && arrow.name === 'arrow' && model.name === 'model'; }; class Example { method = function () {}; arrow = () => 1; model = class {}; } const item = new Example(); defaults() && item.method.name === 'method' && item.arrow.name === 'arrow' && item.model.name === 'model';",
     );
     assert_eq!(
-        engine.source(&source, &mut Bare).unwrap(),
+        engine.source(&source, &mut Host).unwrap(),
         Value::Boolean(true)
     );
 }
@@ -127,13 +127,13 @@ fn naming() {
 fn nested() {
     let mut engine = Engine::default();
     let definition = Source::new("const nested = function () { throw 'nested'; };");
-    engine.source(&definition, &mut Bare).unwrap();
+    engine.source(&definition, &mut Host).unwrap();
     for text in [
         "(function (value = nested()) {})();",
         "new (class { value = nested(); })();",
     ] {
         let source = Source::new(text);
-        let failure = engine.source(&source, &mut Bare).unwrap_err();
+        let failure = engine.source(&source, &mut Host).unwrap_err();
         check(&failure, definition.identity(), "throw 'nested';");
     }
 }
@@ -183,10 +183,10 @@ fn checkpoint() {
         assert!(engine.rejections().is_empty());
         assert_eq!(engine.diagnostic(&failure), Fault("host stopped".into()));
         engine
-            .execute("Promise.resolve(1).then(function () {});", &mut Bare)
+            .execute("Promise.resolve(1).then(function () {});", &mut Host)
             .unwrap();
-        assert!(engine.checkpoint(&mut Bare).unwrap() > 0);
-        assert_eq!(engine.checkpoint(&mut Bare).unwrap(), 0);
+        assert!(engine.checkpoint(&mut Host).unwrap() > 0);
+        assert_eq!(engine.checkpoint(&mut Host).unwrap(), 0);
     }
 }
 
@@ -195,8 +195,8 @@ fn budget() {
     let mut engine = Engine::default();
     let source =
         Source::new("const repeat = function () { repeat(); }; Promise.resolve(1).then(repeat);");
-    engine.source(&source, &mut Bare).unwrap();
-    let failure = engine.checkpoint(&mut Bare).unwrap_err();
+    engine.source(&source, &mut Host).unwrap();
+    let failure = engine.checkpoint(&mut Host).unwrap_err();
     check(&failure, source.identity(), "repeat();");
     assert!(matches!(failure.cause(), Failure::Fault(_)));
     assert!(engine.rejections().is_empty());

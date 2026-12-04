@@ -1,4 +1,4 @@
-use super::{Context, Sample, error, process::Process};
+use super::{Sample, Trial, error, process::Process};
 use crate::{Result, benchmark::elapsed};
 use ipcengine::{
     file::Draft, message::Connection, native::Publisher, observe::Monitor, stream::Transfer,
@@ -6,7 +6,7 @@ use ipcengine::{
 use std::io::{Cursor, Write};
 use std::time::Instant;
 
-pub fn run(context: &Context, mode: &str, length: usize, repetition: usize) -> Result<Sample> {
+pub fn run(context: &Trial, mode: &str, length: usize, repetition: usize) -> Result<Sample> {
     let started = Instant::now();
     let iterations = 8;
     let setup;

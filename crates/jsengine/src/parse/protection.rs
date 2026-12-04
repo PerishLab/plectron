@@ -1,5 +1,5 @@
 use super::{Parser, Rejection, Statement};
-use crate::syntax::{Catch, Handler};
+use crate::syntax::{Catch, Protection};
 
 impl Parser {
     pub(super) fn throwing(&mut self) -> Result<Statement, Rejection> {
@@ -13,7 +13,7 @@ impl Parser {
         Ok(Statement::Throw(value))
     }
 
-    pub(super) fn handler(&mut self) -> Result<Statement, Rejection> {
+    pub(super) fn protection(&mut self) -> Result<Statement, Rejection> {
         self.expect("{")?;
         let body = self.body()?;
         let catch = if self.eat("catch") {
@@ -30,7 +30,7 @@ impl Parser {
         if catch.is_none() && finally.is_none() {
             return Err(self.fault("try requires catch or finally"));
         }
-        Ok(Statement::Try(Handler {
+        Ok(Statement::Try(Protection {
             body,
             catch,
             finally,

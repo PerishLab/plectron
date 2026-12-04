@@ -18,9 +18,9 @@ impl Source {
                 12 => table.long(start + 4)? as usize,
                 _ => continue,
             };
-            let subtable = table.slice(start, size)?;
+            let mapping = table.slice(start, size)?;
             if selected.is_none() || format == 12 {
-                selected = Some(subtable);
+                selected = Some(mapping);
             }
         }
         selected.ok_or(Problem::Unsupported)

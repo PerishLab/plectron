@@ -10,12 +10,12 @@ use windows_sys::Win32::{
 };
 
 pub fn descriptor() -> io::Result<SecurityDescriptor> {
-    let sid = logon()?;
+    let sid = session()?;
     let text = U16CString::from_str(format!("D:P(A;OICI;FA;;;{sid})")).map_err(io::Error::other)?;
     SecurityDescriptor::deserialize(&text)
 }
 
-fn logon() -> io::Result<String> {
+fn session() -> io::Result<String> {
     let token = token()?;
     let mut size = 0;
     // SAFETY: the token remains owned; the null output is the documented size query.

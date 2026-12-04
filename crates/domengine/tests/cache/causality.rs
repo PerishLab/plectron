@@ -1,7 +1,7 @@
 use domengine::{Activity, Causality, Input, Layout, Pipeline, Sheet, html};
 use fixtures::Text;
 use serde::Serialize;
-use shared::cache::Manager;
+use shared::cache::Registry;
 use std::time::Instant;
 
 const COUNTS: [usize; 2] = [64, 512];
@@ -43,8 +43,8 @@ fn exercise(
     let config = config::Store::default();
     config.set("layout.routing", enabled.into());
     config.set("layout.materialization", materialization.into());
-    let manager = Manager::default();
-    let mut pipeline = Pipeline::configured(Text, &manager, config).unwrap();
+    let registry = Registry::default();
+    let mut pipeline = Pipeline::configured(Text, &registry, config).unwrap();
     let mut observations = Vec::new();
     let mut previous = (0, 0);
     for (action, width) in STAGES {
@@ -52,7 +52,7 @@ fn exercise(
         let layout = pipeline.build(input, super::constraints(width)).unwrap();
         let total = start.elapsed().as_nanos();
         let report = pipeline.inspect();
-        let stats = manager
+        let stats = registry
             .inspect()
             .into_iter()
             .find(|cache| cache.name == "paragraphs")
@@ -107,8 +107,8 @@ fn ledger() {
     let input = Input::capture(&document, &Sheet::default()).unwrap();
     let config = config::Store::default();
     config.set("layout.retention", false.into());
-    let manager = Manager::default();
-    let mut pipeline = Pipeline::configured(Text, &manager, config).unwrap();
+    let registry = Registry::default();
+    let mut pipeline = Pipeline::configured(Text, &registry, config).unwrap();
     let mut causality = Causality::new(256);
     pipeline
         .diagnose(&input, super::constraints(128), &mut causality)
@@ -124,7 +124,7 @@ fn ledger() {
             Activity::Compute,
             Activity::Screen,
             Activity::Store,
-            Activity::Hit,
+            Activity::Reuse,
         ]
         .into_iter()
         .all(|activity| causality

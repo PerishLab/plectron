@@ -187,7 +187,7 @@ fn text() {
             .count(),
         8
     );
-    assert_eq!(page.1.hit(30, 20), page.0.find("b"));
+    assert_eq!(page.1.target(30, 20), page.0.find("b"));
     let page = layout(
         "<div id='parent'><p id='a'>AB</p><p id='b'>CD</p></div>",
         "#parent {display: flex; overflow-wrap: anywhere; width: 8px;}",
