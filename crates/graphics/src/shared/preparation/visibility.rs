@@ -1,7 +1,7 @@
 use super::{envelope::Envelope, outlines::Outlines};
 use crate::shared::{Fault, Ink, Output, Record};
 use serde::Deserialize;
-use shared::cache::{Cache, Command, Manager, Policy, Snapshot};
+use shared::cache::{Cache, Command, Policy, Registry, Snapshot};
 use std::{
     hash::{Hash, Hasher},
     sync::Arc,
@@ -33,19 +33,19 @@ impl Hash for Key {
 pub(super) struct Visibility {
     config: config::Store,
     setting: Option<config::Value>,
-    manager: Manager,
+    registry: Registry,
     cache: Cache<Key, Envelope>,
 }
 impl Visibility {
     pub fn new(config: config::Store) -> Self {
-        let manager = Manager::default();
-        let cache = manager
+        let registry = Registry::default();
+        let cache = registry
             .register("bounds", POLICY)
             .expect("fresh bounds cache");
         Self {
             config,
             setting: None,
-            manager,
+            registry,
             cache,
         }
     }
@@ -68,10 +68,10 @@ impl Visibility {
     }
     pub fn inspect(&self) -> Snapshot {
         self.cache.publish();
-        self.manager.inspect().remove(0)
+        self.registry.inspect().remove(0)
     }
     pub fn command(&mut self, command: Command) -> Result<(), Fault> {
-        self.manager
+        self.registry
             .command(self.cache.id(), command)
             .map_err(|e| Fault(e.to_string()))?;
         self.cache.maintain();

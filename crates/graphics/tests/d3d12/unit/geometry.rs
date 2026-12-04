@@ -72,7 +72,7 @@ fn leases() {
     };
     let weak = std::sync::Arc::downgrade(coverage);
     let first = d3d12.submit(&original).unwrap();
-    let firstpixels = Cpu.submit(&original).unwrap();
+    let baseline = Cpu.submit(&original).unwrap();
     let colored = pass(&mut preparation, 4, 0xff0000);
     let second = d3d12.submit(&colored).unwrap();
     assert_eq!(d3d12.inspect(Resource::Paths).requests, 2);
@@ -80,8 +80,8 @@ fn leases() {
     let moved = pass(&mut preparation, 8, 0x004400);
     let third = d3d12.submit(&moved).unwrap();
     assert_eq!(d3d12.resources(Resource::Paths).stats.evicted, 1);
-    let secondpixels = Cpu.submit(&colored).unwrap();
-    let thirdpixels = Cpu.submit(&moved).unwrap();
+    let recolored = Cpu.submit(&colored).unwrap();
+    let translated = Cpu.submit(&moved).unwrap();
     drop(original);
     drop(colored);
     drop(moved);
@@ -90,9 +90,9 @@ fn leases() {
     d3d12.cache(Resource::Paths, Command::Destroy).unwrap();
     assert!(d3d12.resources(Resource::Paths).closed);
     assert!(!d3d12.resources(Resource::Textures).closed);
-    verify(&mut d3d12, first, firstpixels);
-    verify(&mut d3d12, second, secondpixels);
-    verify(&mut d3d12, third, thirdpixels);
+    verify(&mut d3d12, first, baseline);
+    verify(&mut d3d12, second, recolored);
+    verify(&mut d3d12, third, translated);
     let original = frame(4, 0);
     let work = d3d12.render(&original).unwrap();
     verify(&mut d3d12, work, Cpu.render(&original).unwrap());

@@ -3,7 +3,7 @@ use crate::Result;
 use domengine::{Painter, Painting};
 use graphics::shared::{Backend, Cpu, Frame, Scene, Visual};
 use serde::Serialize;
-use shared::cache::{Manager, Snapshot};
+use shared::cache::{Registry, Snapshot};
 use std::hint::black_box;
 use std::time::Instant;
 
@@ -47,8 +47,8 @@ fn sample(
     repetition: usize,
     mode: &str,
 ) -> Result<Sample> {
-    let manager = Manager::default();
-    let mut painter = Painter::managed(&manager).map_err(|error| error.to_string())?;
+    let registry = Registry::default();
+    let mut painter = Painter::managed(&registry).map_err(|error| error.to_string())?;
     painter.enable(mode == "retained");
     let mut sample = Sample {
         scenario: scenario.into(),
@@ -100,7 +100,7 @@ fn sample(
     }
     if mode != "reference" {
         sample.report = Some(painter.inspect());
-        sample.caches = manager.inspect();
+        sample.caches = registry.inspect();
     }
     Ok(sample)
 }

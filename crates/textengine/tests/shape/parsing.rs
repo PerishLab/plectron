@@ -80,10 +80,10 @@ fn malformed() {
     let font = font(Weight::Normal);
     let [a, b] = ['A', 'B'].map(|character| font.index(character));
     let settings = Settings::new(20.into(), 0);
-    let mut subtable = single(a, b);
-    subtable[2..4].copy_from_slice(&0xffffu16.to_be_bytes());
+    let mut record = single(a, b);
+    record[2..4].copy_from_slice(&0xffffu16.to_be_bytes());
     assert!(
-        source(b"GSUB", layout(b"liga", vec![lookup(1, 0, subtable)]))
+        source(b"GSUB", layout(b"liga", vec![lookup(1, 0, record)]))
             .shape("A", settings)
             .is_err()
     );
@@ -93,17 +93,17 @@ fn malformed() {
             .shape("A", settings)
             .is_err()
     );
-    let mut subtable = mark(a, b, [[0, 0]; 2]);
-    subtable[6..8].copy_from_slice(&0u16.to_be_bytes());
+    let mut record = mark(a, b, [[0, 0]; 2]);
+    record[6..8].copy_from_slice(&0u16.to_be_bytes());
     assert!(
-        source(b"GPOS", layout(b"mark", vec![lookup(4, 0, subtable)]))
+        source(b"GPOS", layout(b"mark", vec![lookup(4, 0, record)]))
             .shape("AB", settings)
             .is_err()
     );
-    let mut subtable = extension(1, single(a, b));
-    subtable[4..8].copy_from_slice(&0xffffffffu32.to_be_bytes());
+    let mut record = extension(1, single(a, b));
+    record[4..8].copy_from_slice(&0xffffffffu32.to_be_bytes());
     assert!(
-        source(b"GSUB", layout(b"liga", vec![lookup(7, 0, subtable)]))
+        source(b"GSUB", layout(b"liga", vec![lookup(7, 0, record)]))
             .shape("A", settings)
             .is_err()
     );

@@ -1,7 +1,8 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Mode {
-    Off,
+    #[cfg_attr(feature = "serde", serde(rename = "Off"))]
+    Interpreter,
     Eager,
     Hot(u64),
 }

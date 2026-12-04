@@ -56,7 +56,7 @@ impl Engine {
         name: &Atom,
         value: Value,
     ) -> Result<bool, Failure> {
-        if self.proxydata(receiver).is_some() {
+        if self.delegation(receiver).is_some() {
             return Err(self.raise(Error::Type, "Proxy define operation is unavailable"));
         }
         let Value::Object(handle) = receiver else {
@@ -92,7 +92,7 @@ impl Engine {
         value: Value,
         host: &mut impl Addons,
     ) -> Result<bool, Failure> {
-        if self.proxydata(receiver).is_none() {
+        if self.delegation(receiver).is_none() {
             return self.save(receiver, name, value);
         }
         let current = self.observing(receiver, name, host)?;
@@ -101,6 +101,6 @@ impl Engine {
             Some(_) => return Ok(false),
             None => Descriptor::created(value),
         };
-        self.definingown(receiver, name, descriptor, host)
+        self.specify(receiver, name, descriptor, host)
     }
 }

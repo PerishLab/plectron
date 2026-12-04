@@ -99,13 +99,13 @@ fn scrolling(
     engine.freeze(&value)?;
     Ok(value)
 }
-pub struct Context {
+pub struct Dispatch {
     pub node: Node,
     pub phase: Phase,
     pub lease: Lease,
     pub observe: bool,
 }
-pub fn context(engine: &mut Engine, web: &mut Web, context: Context) -> Result<Value, Fault> {
+pub fn context(engine: &mut Engine, web: &mut Web, context: Dispatch) -> Result<Value, Fault> {
     let target = web.wrap(engine, context.node)?;
     let mut fields = std::collections::BTreeMap::from([
         ("currentTarget".into(), target),

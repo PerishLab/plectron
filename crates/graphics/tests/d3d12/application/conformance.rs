@@ -105,7 +105,7 @@ fn exercise(d3d12: D3d12) {
 }
 
 #[test]
-fn warpparity() {
+fn parity() {
     let mut d3d12 = D3d12::warp().unwrap();
     let extent = Extent {
         width: 96,

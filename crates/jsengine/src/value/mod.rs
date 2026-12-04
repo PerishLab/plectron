@@ -6,7 +6,7 @@ pub(crate) use metadata::{Call, Construct, Initializer};
 pub(crate) mod promise;
 mod property;
 mod prototype;
-pub(crate) use object::Object;
+pub(crate) use object::Record;
 pub use property::{Content, Property};
 pub(crate) mod access;
 pub(crate) mod text;
@@ -130,12 +130,12 @@ impl crate::Engine {
         let Value::Object(handle) = constructor else {
             unreachable!()
         };
-        self.iterator = self.wellknown(handle, "iterator");
-        self.plectron = self.wellknown(handle, "plectron");
+        self.iterator = self.intrinsic(handle, "iterator");
+        self.plectron = self.intrinsic(handle, "plectron");
         self.register("Symbol", constructor)
     }
 
-    fn wellknown(&mut self, handle: Handle, name: &str) -> Symbol {
+    fn intrinsic(&mut self, handle: Handle, name: &str) -> Symbol {
         let symbol = Symbol {
             owner: self.identity,
             slot: self.symbols.len(),

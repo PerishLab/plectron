@@ -4,11 +4,11 @@ use graphics::shared::Frame;
 use std::sync::Arc;
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub struct Hit {
+pub struct Target {
     observation: Observation<Option<Node>>,
 }
 
-impl Hit {
+impl Target {
     pub fn target(&self) -> Option<usize> {
         self.observation.value.map(Node::id)
     }
@@ -48,7 +48,7 @@ pub(crate) struct View {
     pub layout: Arc<Layout>,
 }
 impl View {
-    pub fn hit(&self, x: usize, y: usize) -> Option<Node> {
+    pub fn locate(&self, x: usize, y: usize) -> Option<Node> {
         self.layout.pick(&self.frame, x, y)
     }
     pub(crate) fn observe<T>(&self, value: T) -> Observation<T> {
@@ -102,16 +102,16 @@ impl Presentation {
 }
 
 impl super::Display {
-    pub fn hit(&self, x: usize, y: usize) -> Hit {
+    pub fn locate(&self, x: usize, y: usize) -> Target {
         self.presentation.visible.as_ref().map_or_else(
-            || Hit {
+            || Target {
                 observation: Observation {
                     basis: Basis { frame: 0, scene: 0 },
                     value: None,
                 },
             },
-            |view| Hit {
-                observation: view.observe(view.hit(x, y)),
+            |view| Target {
+                observation: view.observe(view.locate(x, y)),
             },
         )
     }

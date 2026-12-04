@@ -64,14 +64,14 @@ pub fn layout(feature: &[u8; 4], lookups: Vec<Vec<u8>>) -> Vec<u8> {
     link(&mut data, 8, list);
     data
 }
-pub fn lookup(kind: u16, flags: u16, subtable: Vec<u8>) -> Vec<u8> {
+pub fn lookup(kind: u16, flags: u16, record: Vec<u8>) -> Vec<u8> {
     let mut data = words(&[kind, flags, 1, 8]);
-    data.extend(subtable);
+    data.extend(record);
     data
 }
-pub fn extension(kind: u16, subtable: Vec<u8>) -> Vec<u8> {
+pub fn extension(kind: u16, record: Vec<u8>) -> Vec<u8> {
     let mut data = words(&[1, kind, 0, 8]);
-    data.extend(subtable);
+    data.extend(record);
     data
 }
 pub fn single(from: u16, to: u16) -> Vec<u8> {

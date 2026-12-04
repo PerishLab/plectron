@@ -1,6 +1,6 @@
 use super::Flow;
 use crate::eval::{iteration::Cursor, reference::Reference};
-use crate::syntax::{Expression, Handler, Item, Iteration, Statement};
+use crate::syntax::{Expression, Item, Iteration, Protection, Statement};
 use crate::{Addons, Engine, Failure, Fault, Value};
 use std::sync::Arc;
 
@@ -24,7 +24,7 @@ pub(super) enum Step {
     Return,
     Throw,
     Branch(Box<Statement>, Option<Box<Statement>>, usize),
-    Handler(Handler, usize, (usize, usize)),
+    Protection(Protection, usize, (usize, usize)),
     Restore(Option<Flow>, (usize, usize)),
     Iterate(Iteration, usize),
     Loop(Cursor, Iteration, usize),
@@ -93,7 +93,7 @@ impl Engine {
             if task.flow.is_some()
                 && !matches!(
                     step,
-                    Step::Handler(..) | Step::Restore(..) | Step::Loop(..) | Step::Site(..)
+                    Step::Protection(..) | Step::Restore(..) | Step::Loop(..) | Step::Site(..)
                 )
             {
                 continue;

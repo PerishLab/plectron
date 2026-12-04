@@ -35,7 +35,7 @@ pub fn run(root: &str, mode: &str, dimensions: (&str, &str)) -> Result<Report> {
     let (monitor, first) = result?;
     let snapshot = monitor.snapshot();
     Ok(Report {
-        first: Latency::new(first),
+        response: Latency::new(first),
         control: Latency::new(control),
         bytes: snapshot.bytes,
         completed: snapshot.completed,
@@ -56,7 +56,7 @@ fn consume(
         monitor = receiver.monitor();
         for iteration in 0..iterations {
             let lease = receiver.acquire().map_err(error)?;
-            first.push(monitor.snapshot().first.unwrap_or(0));
+            first.push(monitor.snapshot().latency.unwrap_or(0));
             if lease.checksum() != length as u64 * (iteration + 1) as u64 {
                 return Err("shared payload mismatch".into());
             }
@@ -68,7 +68,7 @@ fn consume(
         for iteration in 0..iterations {
             let mut client = Client::new(&mut connection, length as u64, &monitor);
             let sum = drain(&mut client)?;
-            first.push(monitor.snapshot().first.unwrap_or(0));
+            first.push(monitor.snapshot().latency.unwrap_or(0));
             if sum != length as u64 * (iteration + 1) as u64 {
                 return Err("stream payload mismatch".into());
             }

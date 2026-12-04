@@ -5,8 +5,8 @@ use jsengine::{Addons, Engine, Failure, Fault, Invocation, Value};
 use std::hint::black_box;
 use std::time::Instant;
 
-struct Bare;
-impl Addons for Bare {
+struct Host;
+impl Addons for Host {
     fn call(
         &mut self,
         _: &mut Engine,
@@ -22,7 +22,7 @@ pub(super) fn sample(mode: Mode, repetition: usize) -> Result<Sample> {
     let mut engine = Engine::default();
     engine.tier(mode);
     let function = engine
-        .execute("(x, y) => x * y + 2;", &mut Bare)
+        .execute("(x, y) => x * y + 2;", &mut Host)
         .map_err(|error| error.to_string())?;
     let startup = elapsed(start);
     let start = Instant::now();
@@ -49,7 +49,7 @@ pub(super) fn sample(mode: Mode, repetition: usize) -> Result<Sample> {
 fn invoke(engine: &mut Engine, function: &Value) -> Result<()> {
     let arguments = vec![Value::Number(black_box(3.0)), Value::Number(black_box(4.0))];
     let value = engine
-        .call(function.clone(), arguments, &mut Bare)
+        .call(function.clone(), arguments, &mut Host)
         .map_err(|error| error.to_string())?;
     if black_box(value) != Value::Number(14.0) {
         return Err("numeric benchmark result mismatch".into());

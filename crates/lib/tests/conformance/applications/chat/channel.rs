@@ -38,25 +38,25 @@ fn ownership() {
     let mut session = Session::new(runtime, 42, false);
     let initial = snapshot(&mut session);
     assert_eq!(initial.state, State::Ready, "{:?}", initial.fault);
-    let (_, _, point) = scrollspace(&initial, "timeline");
+    let (_, _, point) = scrolling(&initial, "timeline");
     wheel(&mut session, &device, point, -80);
     let general = snapshot(&mut session);
-    let (timeline, _, _) = scrollspace(&general, "timeline");
+    let (timeline, _, _) = scrolling(&general, "timeline");
     let generalmark = evaluate(&mut session, "scenario.position();");
     assert_ne!(generalmark, "end");
 
     select(&mut session, "engine-channel");
     let engine = snapshot(&mut session);
-    let (_, engine_range, engine_point) = scrollspace(&engine, "timeline");
+    let (_, engine_range, engine_point) = scrolling(&engine, "timeline");
     assert_eq!(engine.visual.offset(timeline), engine_range);
     wheel(&mut session, &device, engine_point, -40);
-    let enginemark = evaluate(&mut session, "scenario.position();");
-    assert_ne!(enginemark, "end");
+    let position = evaluate(&mut session, "scenario.position();");
+    assert_ne!(position, "end");
 
     select(&mut session, "general-channel");
     assert_eq!(evaluate(&mut session, "scenario.position();"), generalmark);
     select(&mut session, "engine-channel");
-    assert_eq!(evaluate(&mut session, "scenario.position();"), enginemark);
+    assert_eq!(evaluate(&mut session, "scenario.position();"), position);
     let generalset = evaluate(&mut session, "scenario.saved('general');");
     let key = generalmark.split_once(':').unwrap().0;
     let ordinal = key

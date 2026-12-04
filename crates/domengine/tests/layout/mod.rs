@@ -33,7 +33,7 @@ fn fragments() {
     assert_eq!(fragments[0].rect.y, 0);
     assert_eq!(fragments[1].rect.y, 16);
     assert_eq!(layout.extent().height, 32);
-    assert_eq!(layout.hit(8, 20), Some(button));
+    assert_eq!(layout.target(8, 20), Some(button));
     assert_eq!(
         layout
             .fragments()
@@ -168,7 +168,7 @@ mod tree {
     use std::sync::Arc;
 
     fn setup(source: &str) -> (Document, Capture, Pipeline<Text>) {
-        let cache = shared::cache::Manager::default();
+        let cache = shared::cache::Registry::default();
         let sheet = Sheet::parse("").unwrap();
         (
             html::parse(source).unwrap(),
@@ -258,12 +258,12 @@ mod tree {
         assert_eq!(usage.calls(Bridge::Measure), 1);
         layout.spatial();
         layout.paint();
-        layout.hit(0, 0);
+        layout.target(0, 0);
         layout.effects(&[]);
         let usage = layout.usage();
         assert_eq!(usage.calls(Bridge::Space), 1);
         assert_eq!(usage.calls(Bridge::Paint), 1);
-        assert_eq!(usage.calls(Bridge::Hit), 1);
+        assert_eq!(usage.calls(Bridge::Picking), 1);
         assert_eq!(usage.calls(Bridge::Effect), 1);
     }
 

@@ -2,11 +2,11 @@ use super::{
     Shaper, request,
     selection::{catalog, equal},
 };
-use shared::cache::{Command, Manager, Policy, Snapshot};
+use shared::cache::{Command, Policy, Registry, Snapshot};
 use textengine::Prepared;
 
-fn snapshot(manager: &Manager) -> Snapshot {
-    manager
+fn snapshot(registry: &Registry) -> Snapshot {
+    registry
         .inspect()
         .into_iter()
         .find(|cache| cache.name == "shaping")
@@ -15,9 +15,9 @@ fn snapshot(manager: &Manager) -> Snapshot {
 
 #[test]
 fn equivalence() {
-    let manager = Manager::default();
+    let registry = Registry::default();
     let config = config::Store::default();
-    let catalog = catalog(&manager, &config);
+    let catalog = catalog(&registry, &config);
     let mut request = request(&["lato", "noto-arabic", "noto-sc"]);
     for text in ["Card 383", "office e\u{0301} 中文", "السَّلَامُ عَلَيْكُمْ", ""]
     {
@@ -29,8 +29,8 @@ fn equivalence() {
                 .shape(0..text.len())
                 .unwrap();
             equal(&expected, &catalog.shape(text, &request, spacing).unwrap());
-            manager
-                .command(snapshot(&manager).id, Command::Clear)
+            registry
+                .command(snapshot(&registry).id, Command::Clear)
                 .unwrap();
             equal(&expected, &catalog.shape(text, &request, spacing).unwrap());
         }
@@ -39,48 +39,48 @@ fn equivalence() {
 
 #[test]
 fn identity() {
-    let manager = Manager::default();
-    let catalog = catalog(&manager, &config::Store::default());
+    let registry = Registry::default();
+    let catalog = catalog(&registry, &config::Store::default());
     let mut request = request(&["lato"]);
     catalog.shape("office", &request, 0).unwrap();
-    let before = snapshot(&manager).stats;
+    let before = snapshot(&registry).stats;
     request.size = 12.into();
     catalog.shape("Changed Card 383", &request, 0).unwrap();
-    let after = snapshot(&manager).stats;
+    let after = snapshot(&registry).stats;
     assert_eq!(after.hits, before.hits + 1);
     assert_eq!(after.inserted, before.inserted);
     catalog.shape("office", &request, 2).unwrap();
-    assert_eq!(snapshot(&manager).stats.inserted, before.inserted + 1);
+    assert_eq!(snapshot(&registry).stats.inserted, before.inserted + 1);
     let original = ::fixtures::face("lato", super::Weight::Normal);
     let replacement = serde_json::from_value(serde_json::to_value(original).unwrap()).unwrap();
     catalog
         .register("lato", super::Weight::Normal, replacement)
         .unwrap();
     catalog.shape("office", &request, 0).unwrap();
-    assert_eq!(snapshot(&manager).stats.inserted, before.inserted + 2);
+    assert_eq!(snapshot(&registry).stats.inserted, before.inserted + 2);
 }
 
 #[test]
 fn lifetime() {
-    let manager = Manager::default();
+    let registry = Registry::default();
     let config = config::Store::default();
-    let catalog = catalog(&manager, &config);
+    let catalog = catalog(&registry, &config);
     let request = request(&["lato"]);
     let prepared = catalog.prepare("office", &request, 0).unwrap();
     let expected = prepared.shape(0..6).unwrap();
     let retained = prepared.cost().total();
-    let cache = snapshot(&manager);
+    let cache = snapshot(&registry);
     assert!(cache.stats.shared > 0);
     config.set(
         "text.shaping",
         serde_json::to_value(Policy::bounded(0, 0)).unwrap(),
     );
     equal(&expected, &catalog.shape("office", &request, 0).unwrap());
-    assert_eq!(snapshot(&manager).stats.bytes, 0);
-    assert!(snapshot(&manager).stats.blocked > 0);
-    manager.command(cache.id, Command::Destroy).unwrap();
+    assert_eq!(snapshot(&registry).stats.bytes, 0);
+    assert!(snapshot(&registry).stats.blocked > 0);
+    registry.command(cache.id, Command::Destroy).unwrap();
     catalog.maintain();
-    assert!(snapshot(&manager).closed);
+    assert!(snapshot(&registry).closed);
     equal(&expected, &catalog.shape("office", &request, 0).unwrap());
     catalog.close();
     drop(catalog);
@@ -90,9 +90,9 @@ fn lifetime() {
 
 #[test]
 fn policy() {
-    let manager = Manager::default();
+    let registry = Registry::default();
     let config = config::Store::default();
-    let catalog = catalog(&manager, &config);
+    let catalog = catalog(&registry, &config);
     let request = request(&["lato"]);
     let expected = catalog.shape("office", &request, 0).unwrap();
     config.set(
@@ -107,7 +107,7 @@ fn policy() {
     );
     let uncached = catalog.prepare("office", &request, 0).unwrap();
     equal(&expected, &uncached.shape(0..6).unwrap());
-    assert_eq!(snapshot(&manager).stats.bytes, 0);
+    assert_eq!(snapshot(&registry).stats.bytes, 0);
     config.remove("text.shaping");
     let cached = catalog.prepare("office", &request, 0).unwrap();
     assert!(cached.cost().total() > uncached.cost().total());

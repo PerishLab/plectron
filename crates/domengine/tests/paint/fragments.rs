@@ -103,7 +103,7 @@ fn clipping() {
     }
     assert!(original.pick(&frame(&original), 8, 40).is_some());
     assert_eq!(clipped.pick(&frame(&clipped), 8, 40), None);
-    assert_eq!(clipped.hit(8, 40), None);
+    assert_eq!(clipped.target(8, 40), None);
     assert_eq!(subtree(&clipped, body.id())[0].resolve().clip.height, 16);
     test.check(Visual::new(extent()));
 }
@@ -173,12 +173,12 @@ fn granularity() {
 #[test]
 fn disposal() {
     use domengine::{Painter, Pipeline};
-    use shared::cache::{Manager, Policy};
+    use shared::cache::{Policy, Registry};
     let mut test = Harness::new("<div><p>Alpha</p><p>Beta</p></div>");
-    let manager = Manager::default();
+    let registry = Registry::default();
     let config = config::Store::default();
-    let mut pipeline = Pipeline::configured(fixtures::Text, &manager, config.clone()).unwrap();
-    let mut painter = Painter::configured(&manager, config.clone()).unwrap();
+    let mut pipeline = Pipeline::configured(fixtures::Text, &registry, config.clone()).unwrap();
+    let mut painter = Painter::configured(&registry, config.clone()).unwrap();
     let mut build = || {
         test.capture
             .update(&test.document, |input| {
@@ -209,7 +209,7 @@ fn disposal() {
     assert!(painter.build(&original).is_err());
     painter.close();
     pipeline.close();
-    assert!(manager.inspect().iter().all(|cache| cache.closed));
+    assert!(registry.inspect().iter().all(|cache| cache.closed));
     drop(test);
     assert_eq!(
         domengine::raster(extent(), &Layout::paint(&original)).unwrap(),
@@ -230,8 +230,8 @@ fn independence() {
         "layout.fragments",
         serde_json::to_value(Policy::bounded(0, 0)).unwrap(),
     );
-    test.pipeline = Pipeline::configured(fixtures::Text, &test.manager, config.clone()).unwrap();
-    test.painter = Painter::configured(&test.manager, config).unwrap();
+    test.pipeline = Pipeline::configured(fixtures::Text, &test.registry, config.clone()).unwrap();
+    test.painter = Painter::configured(&test.registry, config).unwrap();
     let original = build(&mut test);
     let retired = Arc::downgrade(original.root());
     let saved = test.painter.build(&original).unwrap();
@@ -283,12 +283,12 @@ fn independence() {
         .unwrap();
     test.check(Visual::new(extent()));
     let cache = test
-        .manager
+        .registry
         .inspect()
         .into_iter()
         .rfind(|cache| cache.name == "subsequences")
         .unwrap();
-    test.manager
+    test.registry
         .command(cache.id, shared::cache::Command::Clear)
         .unwrap();
     test.check(Visual::new(extent()));

@@ -1,5 +1,5 @@
 use super::abi::{
-    DIALOG, DISPLAY, File, Item, Items, MULTI, OPEN, Parse, SAVE, SHELL, Spec, Unknown, canceled,
+    DIALOG, DISPLAY, File, Interface, Item, Items, MULTI, OPEN, Parse, SAVE, SHELL, Spec, canceled,
     check, flags, specs,
 };
 use super::{Error, Window, error};
@@ -59,7 +59,7 @@ impl Drop for Com {
         if !self.0.is_null() {
             // SAFETY: self.0 is an owned COM pointer whose vtable begins with IUnknown.
             unsafe {
-                let table = &**(self.0 as *const *const Unknown);
+                let table = &**(self.0 as *const *const Interface);
                 (table.release)(self.0);
             }
             self.0 = std::ptr::null_mut();

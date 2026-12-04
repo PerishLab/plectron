@@ -1,4 +1,4 @@
-use super::super::native::Bare;
+use super::super::native::Host;
 use jsengine::{Addons, Engine, Failure, Fault, Invocation, Source, Value};
 
 fn text(failure: &Failure) -> &str {
@@ -10,7 +10,7 @@ fn text(failure: &Failure) -> &str {
 fn synchronous() {
     let mut engine = Engine::default();
     let source = Source::new("const text = '𐐀'; throw 42;");
-    let failure = engine.source(&source, &mut Bare).unwrap_err();
+    let failure = engine.source(&source, &mut Host).unwrap_err();
     assert_eq!(failure.thrown(), Some(&Value::Number(42.0)));
     assert_eq!(text(&failure), "throw 42;");
     assert_eq!(failure.site().unwrap().source.identity(), source.identity());
@@ -20,7 +20,7 @@ fn synchronous() {
     );
     assert!(
         engine
-            .execute("throw 1;", &mut Bare)
+            .execute("throw 1;", &mut Host)
             .unwrap_err()
             .site()
             .is_none()
@@ -30,13 +30,13 @@ fn synchronous() {
 #[test]
 fn syntax() {
     let mut engine = Engine::default();
-    engine.execute("let value = 1;", &mut Bare).unwrap();
+    engine.execute("let value = 1;", &mut Host).unwrap();
     let source = Source::new("value = 2; var rejected = 0;");
-    let failure = engine.source(&source, &mut Bare).unwrap_err();
+    let failure = engine.source(&source, &mut Host).unwrap_err();
     assert_eq!(text(&failure), "var");
     assert!(engine.diagnostic(&failure).0.contains("SyntaxError:"));
     assert_eq!(
-        engine.execute("value;", &mut Bare).unwrap(),
+        engine.execute("value;", &mut Host).unwrap(),
         Value::Number(1.0)
     );
 }
@@ -46,13 +46,13 @@ fn callback() {
     let mut engine = Engine::default();
     let source = Source::new("(function () { throw 'retained'; });");
     let identity = source.identity();
-    let callback = engine.source(&source, &mut Bare).unwrap();
+    let callback = engine.source(&source, &mut Host).unwrap();
     let root = engine.retain(&callback).unwrap();
     drop(source);
-    engine.execute("const unrelated = 1;", &mut Bare).unwrap();
-    engine.collect(&mut Bare).unwrap();
+    engine.execute("const unrelated = 1;", &mut Host).unwrap();
+    engine.collect(&mut Host).unwrap();
     let callback = engine.held(root).unwrap();
-    let failure = engine.call(callback, Vec::new(), &mut Bare).unwrap_err();
+    let failure = engine.call(callback, Vec::new(), &mut Host).unwrap_err();
     assert_eq!(text(&failure), "throw 'retained';");
     assert_eq!(failure.site().unwrap().source.identity(), identity);
     engine.release(root).unwrap();
@@ -63,11 +63,11 @@ fn rethrow() {
     let mut engine = Engine::default();
     let source =
         Source::new("const error = {}; try { throw error; } catch (value) { throw value; }");
-    let failure = engine.source(&source, &mut Bare).unwrap_err();
+    let failure = engine.source(&source, &mut Host).unwrap_err();
     assert_eq!(text(&failure), "throw value;");
     assert_eq!(failure.thrown(), Some(&engine.binding("error").unwrap()));
     let source = Source::new("try { throw error; } catch {} throw error;");
-    let failure = engine.source(&source, &mut Bare).unwrap_err();
+    let failure = engine.source(&source, &mut Host).unwrap_err();
     assert_eq!(
         failure.site().unwrap().span.start,
         source.text().rfind("throw").unwrap()
@@ -78,17 +78,17 @@ fn rethrow() {
 fn finalization() {
     let mut engine = Engine::default();
     let source = Source::new("try { throw 1; } finally { throw 2; }");
-    let failure = engine.source(&source, &mut Bare).unwrap_err();
+    let failure = engine.source(&source, &mut Host).unwrap_err();
     assert_eq!(text(&failure), "throw 2;");
     let source = Source::new("try { throw 3; } finally { 4; }");
-    let failure = engine.source(&source, &mut Bare).unwrap_err();
+    let failure = engine.source(&source, &mut Host).unwrap_err();
     assert_eq!(text(&failure), "throw 3;");
     engine
-        .source(&Source::new("try { throw 5; } catch {}"), &mut Bare)
+        .source(&Source::new("try { throw 5; } catch {}"), &mut Host)
         .unwrap();
     assert!(
         engine
-            .call(Value::Null, Vec::new(), &mut Bare)
+            .call(Value::Null, Vec::new(), &mut Host)
             .unwrap_err()
             .site()
             .is_none()
@@ -102,11 +102,11 @@ fn asynchronous() {
         "const fail = async function () { await Promise.resolve(1); throw 42; }; fail();",
     );
     let identity = source.identity();
-    engine.source(&source, &mut Bare).unwrap();
+    engine.source(&source, &mut Host).unwrap();
     drop(source);
-    engine.execute("const unrelated = 1;", &mut Bare).unwrap();
-    engine.collect(&mut Bare).unwrap();
-    engine.checkpoint(&mut Bare).unwrap();
+    engine.execute("const unrelated = 1;", &mut Host).unwrap();
+    engine.collect(&mut Host).unwrap();
+    engine.checkpoint(&mut Host).unwrap();
     let failures = engine.rejections();
     assert_eq!(failures.len(), 1);
     assert_eq!(text(&failures[0]), "throw 42;");
@@ -117,12 +117,12 @@ fn asynchronous() {
 fn forwarding() {
     let mut engine = Engine::default();
     let source = Source::new("const rejected = Promise.reject('origin');");
-    engine.source(&source, &mut Bare).unwrap();
+    engine.source(&source, &mut Host).unwrap();
     let next = Source::new(
         "const forwarded = rejected.then().finally(function () { return Promise.resolve(1); });",
     );
-    engine.source(&next, &mut Bare).unwrap();
-    engine.checkpoint(&mut Bare).unwrap();
+    engine.source(&next, &mut Host).unwrap();
+    engine.checkpoint(&mut Host).unwrap();
     let failures = engine.rejections();
     assert_eq!(failures.len(), 1);
     assert_eq!(
@@ -136,16 +136,16 @@ fn forwarding() {
 fn handled() {
     let mut engine = Engine::default();
     let source = Source::new("const rejected = Promise.reject('old');");
-    engine.source(&source, &mut Bare).unwrap();
-    let handler = Source::new("rejected.catch(function (value) { throw value; });");
-    engine.source(&handler, &mut Bare).unwrap();
-    engine.checkpoint(&mut Bare).unwrap();
+    engine.source(&source, &mut Host).unwrap();
+    let reaction = Source::new("rejected.catch(function (value) { throw value; });");
+    engine.source(&reaction, &mut Host).unwrap();
+    engine.checkpoint(&mut Host).unwrap();
     let failures = engine.rejections();
     assert_eq!(failures.len(), 1);
     assert_eq!(text(&failures[0]), "throw value;");
     assert_eq!(
         failures[0].site().unwrap().source.identity(),
-        handler.identity()
+        reaction.identity()
     );
 }
 
@@ -185,7 +185,7 @@ fn host() {
 fn budget() {
     let mut engine = Engine::default();
     let source = Source::new("const repeat = function () { repeat(); }; repeat();");
-    let failure = engine.source(&source, &mut Bare).unwrap_err();
+    let failure = engine.source(&source, &mut Host).unwrap_err();
     assert!(matches!(failure.cause(), Failure::Fault(_)));
     assert!(failure.site().is_some());
 }
@@ -196,12 +196,12 @@ fn adoption() {
     let source = Source::new(
         "const seed = Promise.reject({}); const initial = new Promise(function (resolve) { resolve(seed); });",
     );
-    engine.source(&source, &mut Bare).unwrap();
-    engine.checkpoint(&mut Bare).unwrap();
+    engine.source(&source, &mut Host).unwrap();
+    engine.checkpoint(&mut Host).unwrap();
     let failures = engine.rejections();
     assert_eq!(failures.len(), 1);
     assert_eq!(text(&failures[0]), "const seed = Promise.reject({});");
-    engine.collect(&mut Bare).unwrap();
+    engine.collect(&mut Host).unwrap();
     assert!(engine.rejections()[0].thrown().is_some());
 }
 
@@ -209,14 +209,14 @@ fn adoption() {
 fn executor() {
     let mut engine = Engine::default();
     let source = Source::new("new Promise(function () { throw 'executor'; });");
-    engine.source(&source, &mut Bare).unwrap();
+    engine.source(&source, &mut Host).unwrap();
     let failures = engine.rejections();
     assert_eq!(failures.len(), 1);
     assert_eq!(text(&failures[0]), "throw 'executor';");
     engine
         .source(
             &Source::new("new Promise(function (resolve) { resolve(1); throw 'ignored'; });"),
-            &mut Bare,
+            &mut Host,
         )
         .unwrap();
     assert_eq!(engine.rejections().len(), 1);
@@ -226,12 +226,12 @@ fn executor() {
 fn awaiting() {
     let mut engine = Engine::default();
     let source = Source::new("const rejected = Promise.reject('origin');");
-    engine.source(&source, &mut Bare).unwrap();
+    engine.source(&source, &mut Host).unwrap();
     let consumer = Source::new(
         "(async function () { try { await rejected; } catch (value) { await 1; throw value; } })();",
     );
-    engine.source(&consumer, &mut Bare).unwrap();
-    engine.checkpoint(&mut Bare).unwrap();
+    engine.source(&consumer, &mut Host).unwrap();
+    engine.checkpoint(&mut Host).unwrap();
     let failures = engine.rejections();
     assert_eq!(failures.len(), 1);
     assert_eq!(text(&failures[0]), "throw value;");
@@ -244,7 +244,7 @@ fn awaiting() {
 struct Reentry(Source);
 impl Addons for Reentry {
     fn call(&mut self, engine: &mut Engine, _: usize, _: Invocation) -> Result<Value, Failure> {
-        engine.source(&self.0, &mut Bare)?;
+        engine.source(&self.0, &mut Host)?;
         Ok(Value::Undefined)
     }
 }

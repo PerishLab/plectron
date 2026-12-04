@@ -15,8 +15,10 @@ pub struct Sample {
     publication: u64,
     pending: u64,
     resolution: u64,
-    eagerwork: graphics::shared::Materialization,
-    pendingwork: graphics::shared::Materialization,
+    #[serde(rename = "eagerwork")]
+    immediate: graphics::shared::Materialization,
+    #[serde(rename = "pendingwork")]
+    deferred: graphics::shared::Materialization,
 }
 
 struct Eager {
@@ -68,8 +70,8 @@ pub fn run(
             publication,
             pending: deferred.pending,
             resolution: deferred.resolution,
-            eagerwork: eager.work,
-            pendingwork: deferred.work,
+            immediate: eager.work,
+            deferred: deferred.work,
         });
     }
     Ok(Report::native("nanoseconds", platform, samples))

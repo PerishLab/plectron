@@ -24,7 +24,7 @@ impl Parser {
             return Ok(Statement::Empty);
         }
         if self.eat("try") {
-            return self.handler();
+            return self.protection();
         }
         if self.eat("throw") {
             return self.throwing();

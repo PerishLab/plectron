@@ -43,7 +43,7 @@ impl<'a> Geometry<'a> {
         })
     }
 
-    pub fn scrollnodes(&self) -> BTreeMap<u64, Node> {
+    pub fn scrollers(&self) -> BTreeMap<u64, Node> {
         let mut result = BTreeMap::new();
         if let Some(node) = self
             .layout

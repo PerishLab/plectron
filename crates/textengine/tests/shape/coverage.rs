@@ -2,10 +2,10 @@ use super::{font, tables::*};
 use textengine::{Issue, Scalar, Settings, Weight};
 
 fn substitute(coverage: Vec<u8>, replacements: &[u16]) -> textengine::font::Source {
-    let mut subtable = words(&[2, 0, replacements.len() as u16]);
-    subtable.extend(words(replacements));
-    link(&mut subtable, 2, coverage);
-    source(b"GSUB", layout(b"liga", vec![lookup(1, 0, subtable)]))
+    let mut record = words(&[2, 0, replacements.len() as u16]);
+    record.extend(words(replacements));
+    link(&mut record, 2, coverage);
+    source(b"GSUB", layout(b"liga", vec![lookup(1, 0, record)]))
 }
 
 #[test]
@@ -71,9 +71,9 @@ fn limits() {
         words(&[2, 0]),
         words(&[2, 1, 0, u16::MAX, 0]),
     ] {
-        let mut subtable = words(&[1, 0, 0]);
-        link(&mut subtable, 2, coverage);
-        let face = source(b"GSUB", layout(b"liga", vec![lookup(1, 0, subtable)]));
+        let mut record = words(&[1, 0, 0]);
+        link(&mut record, 2, coverage);
+        let face = source(b"GSUB", layout(b"liga", vec![lookup(1, 0, record)]));
         let shaped = face.shape("A", settings).unwrap();
         assert_eq!(shaped.glyphs[0].id, font(Weight::Normal).index('A'));
     }

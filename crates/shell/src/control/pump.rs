@@ -1,5 +1,5 @@
-use super::addon::{Addon, Dialog, Prompt, Selection, Surface};
 use super::broker::Broker;
+use super::extension::{Addon, Dialog, Prompt, Selection, Surface};
 use super::host::Host;
 use platform::shared::{
     Backend, Clipboard, Dialog as Native, Filter, Mode, Outcome, Progress, Region, Unit,

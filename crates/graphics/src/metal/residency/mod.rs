@@ -2,7 +2,7 @@ pub mod pool;
 use crate::shared::{Fault, Raster};
 use objc2::{rc::Retained, runtime::ProtocolObject};
 use objc2_metal::{MTLBuffer, MTLDevice, MTLResource, MTLTexture};
-use shared::cache::{Cache, Command, Manager, Policy, Snapshot};
+use shared::cache::{Cache, Command, Policy, Registry, Snapshot};
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Residency {
     pub requests: u64,
@@ -14,29 +14,29 @@ pub(crate) struct Store {
     pub limit: usize,
     pub pool: pool::Pool,
     pub batches: crate::metal::buffer::Batches,
-    manager: Manager,
+    registry: Registry,
     cache: Cache<u64, Retained<ProtocolObject<dyn MTLTexture>>>,
     coverages: Cache<u64, crate::metal::drawing::coverage::Buffer>,
     paths: Cache<Vec<u64>, crate::metal::buffer::Path>,
 }
 impl Store {
     pub fn new() -> Self {
-        let manager = Manager::default();
+        let registry = Registry::default();
         Self {
             report: [Residency::default(); 3],
             limit: 128,
             pool: pool::Pool::default(),
             batches: crate::metal::buffer::Batches::default(),
-            coverages: manager
+            coverages: registry
                 .register("coverages", Policy::bounded(4096, 33_554_432))
                 .expect("fresh coverage residency"),
-            paths: manager
+            paths: registry
                 .register("paths", Policy::bounded(4096, 33_554_432))
                 .expect("fresh path cache"),
-            cache: manager
+            cache: registry
                 .register("textures", Policy::bounded(64, 33_554_432))
                 .expect("fresh device cache"),
-            manager,
+            registry,
         }
     }
     pub fn texture(
@@ -73,14 +73,14 @@ impl Store {
         self.cache.publish();
         self.paths.publish();
         self.coverages.publish();
-        self.manager
+        self.registry
             .inspect()
             .into_iter()
             .find(|snapshot| snapshot.id == self.id(resource))
             .expect("owned device cache")
     }
     pub fn command(&mut self, resource: Resource, command: Command) -> Result<(), Fault> {
-        self.manager
+        self.registry
             .command(self.id(resource), command)
             .map_err(crate::metal::error)?;
         self.cache.maintain();

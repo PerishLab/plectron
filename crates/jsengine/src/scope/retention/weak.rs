@@ -145,7 +145,7 @@ impl Engine {
         Ok(())
     }
 
-    pub(crate) fn weakbuild(
+    pub(crate) fn weakening(
         &mut self,
         kind: Kind,
         target: Value,
@@ -172,7 +172,7 @@ impl Engine {
         Ok(value)
     }
 
-    pub(crate) fn weakcall(
+    pub(crate) fn weak(
         &mut self,
         method: Method,
         invocation: Invocation,

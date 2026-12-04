@@ -4,7 +4,7 @@ use super::measurement::Measurement;
 use crate::Constraints;
 use crate::layout::input::{Entry as Node, Key, Record};
 use crate::layout::measure::Measured;
-use shared::cache::{Cache, Manager};
+use shared::cache::{Cache, Registry};
 use std::sync::Arc;
 
 mod payloads;
@@ -49,15 +49,15 @@ pub(in crate::layout) struct Memo {
 
 impl Memo {
     pub(super) fn new(
-        manager: &Manager,
+        registry: &Registry,
         config: config::Store,
     ) -> Result<Self, shared::cache::Fault> {
         Ok(Self {
-            sequences: crate::layout::measure::sequences::Sequences::new(manager, config.clone())?,
-            paragraphs: super::paragraphs::Paragraphs::new(manager, config.clone())?,
-            payloads: Payloads::new(manager, config.clone())?,
+            sequences: crate::layout::measure::sequences::Sequences::new(registry, config.clone())?,
+            paragraphs: super::paragraphs::Paragraphs::new(registry, config.clone())?,
+            payloads: Payloads::new(registry, config.clone())?,
             admission: Admission::new(config.clone()),
-            cache: manager.register("geometry", POLICY)?,
+            cache: registry.register("geometry", POLICY)?,
             window: window::Window::new(config),
             report: Reuse::default(),
         })
@@ -213,10 +213,10 @@ impl Memo {
         }
         if !measured.geometry.shaped() && !self.admission.recurring(&key, work) {
             self.report.screened += 1;
-            self.report.screenwork += work;
-            self.report.screenmax = self.report.screenmax.max(work);
-            self.report.screenbytes += measured.element.key.weight;
-            self.report.screenpeak = self.report.screenpeak.max(measured.element.key.weight);
+            self.report.screening += work;
+            self.report.heaviest = self.report.heaviest.max(work);
+            self.report.weighed += measured.element.key.weight;
+            self.report.largest = self.report.largest.max(measured.element.key.weight);
             self.window
                 .store(key, measured.geometry.clone(), work, true);
             self.observe();
@@ -247,8 +247,8 @@ impl Memo {
     }
 
     fn observe(&mut self) {
-        self.report.windowpeak = self.report.windowpeak.max(self.window.len());
-        self.report.windowbytes = self.report.windowbytes.max(self.window.bytes());
+        self.report.occupancy = self.report.occupancy.max(self.window.len());
+        self.report.residency = self.report.residency.max(self.window.bytes());
     }
     pub fn accepts(
         &self,

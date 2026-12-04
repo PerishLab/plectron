@@ -6,9 +6,9 @@ mod boundary;
 #[path = "source.rs"]
 mod source;
 
-struct Bare;
+struct Host;
 
-impl Addons for Bare {
+impl Addons for Host {
     fn call(&mut self, _: &mut Engine, _: usize, _: Invocation) -> Result<Value, Failure> {
         panic!("reactive core must not need native addons")
     }
@@ -16,7 +16,7 @@ impl Addons for Bare {
 
 fn run(engine: &mut Engine, module: &str, source: &str) -> Value {
     engine
-        .execute(&source.replace("entry", module), &mut Bare)
+        .execute(&source.replace("entry", module), &mut Host)
         .unwrap()
 }
 
@@ -53,7 +53,7 @@ fn package() {
     let module = artifact.entry.clone();
     let mut engine = Engine::default();
     engine
-        .execute(&artifact.javascript, &mut Bare)
+        .execute(&artifact.javascript, &mut Host)
         .unwrap_or_else(|error| panic!("{}", engine.diagnostic(&error)));
     assert_eq!(
         run(
@@ -63,7 +63,7 @@ fn package() {
         ),
         Value::Boolean(true)
     );
-    engine.checkpoint(&mut Bare).unwrap();
+    engine.checkpoint(&mut Host).unwrap();
     assert_eq!(
         run(
             &mut engine,
@@ -77,7 +77,7 @@ fn package() {
         &module,
         "entry.branch.left = 2; entry.branch.right = 6;",
     );
-    engine.checkpoint(&mut Bare).unwrap();
+    engine.checkpoint(&mut Host).unwrap();
     assert_eq!(
         run(
             &mut engine,
@@ -91,13 +91,13 @@ fn package() {
         &module,
         "entry.halt(); entry.branch.right = 7;",
     );
-    engine.checkpoint(&mut Bare).unwrap();
+    engine.checkpoint(&mut Host).unwrap();
     assert_eq!(
         run(&mut engine, &module, "entry.branches.length;"),
         Value::Number(3.0)
     );
     run(&mut engine, &module, "entry.list[2] = 4;");
-    engine.checkpoint(&mut Bare).unwrap();
+    engine.checkpoint(&mut Host).unwrap();
     assert_eq!(
         run(
             &mut engine,
@@ -107,13 +107,13 @@ fn package() {
         Value::Boolean(true)
     );
     run(&mut engine, &module, "entry.state.count = 5;");
-    engine.checkpoint(&mut Bare).unwrap();
+    engine.checkpoint(&mut Host).unwrap();
     assert_eq!(
         run(&mut engine, &module, "entry.parities.length;"),
         Value::Number(1.0)
     );
     run(&mut engine, &module, "entry.state.count = 6;");
-    engine.checkpoint(&mut Bare).unwrap();
+    engine.checkpoint(&mut Host).unwrap();
     assert_eq!(
         run(
             &mut engine,
@@ -130,54 +130,54 @@ fn collection() {
     let artifact = workspace(&path);
     let module = artifact.entry.clone();
     let mut engine = Engine::default();
-    engine.execute(&artifact.javascript, &mut Bare).unwrap();
-    let scope = run(&mut engine, &module, "entry.scopeholder.owner;");
-    let private = run(&mut engine, &module, "entry.scopeholder.value;");
-    assert!(engine.reachability(&Bare).unwrap().contains(&scope));
-    assert!(engine.reachability(&Bare).unwrap().contains(&private));
-    run(&mut engine, &module, "entry.releasescope();");
-    assert!(!engine.reachability(&Bare).unwrap().contains(&scope));
-    assert!(!engine.reachability(&Bare).unwrap().contains(&private));
-    engine.collect(&mut Bare).unwrap();
+    engine.execute(&artifact.javascript, &mut Host).unwrap();
+    let scope = run(&mut engine, &module, "entry.owner.owner;");
+    let private = run(&mut engine, &module, "entry.owner.value;");
+    assert!(engine.reachability(&Host).unwrap().contains(&scope));
+    assert!(engine.reachability(&Host).unwrap().contains(&private));
+    run(&mut engine, &module, "entry.abandon();");
+    assert!(!engine.reachability(&Host).unwrap().contains(&scope));
+    assert!(!engine.reachability(&Host).unwrap().contains(&private));
+    engine.collect(&mut Host).unwrap();
     assert!(engine.retain(&scope).is_err());
     assert!(engine.retain(&private).is_err());
 
     let raw = run(&mut engine, &module, "entry.holder.raw;");
     let proxy = run(&mut engine, &module, "entry.holder.proxy;");
-    assert!(engine.reachability(&Bare).unwrap().contains(&raw));
-    assert!(engine.reachability(&Bare).unwrap().contains(&proxy));
+    assert!(engine.reachability(&Host).unwrap().contains(&raw));
+    assert!(engine.reachability(&Host).unwrap().contains(&proxy));
     run(&mut engine, &module, "entry.release();");
-    assert!(!engine.reachability(&Bare).unwrap().contains(&raw));
-    assert!(!engine.reachability(&Bare).unwrap().contains(&proxy));
-    engine.collect(&mut Bare).unwrap();
+    assert!(!engine.reachability(&Host).unwrap().contains(&raw));
+    assert!(!engine.reachability(&Host).unwrap().contains(&proxy));
+    engine.collect(&mut Host).unwrap();
     assert!(engine.retain(&raw).is_err());
     assert!(engine.retain(&proxy).is_err());
 
-    let effect = run(&mut engine, &module, "entry.effectholder.value;");
-    assert!(engine.reachability(&Bare).unwrap().contains(&effect));
-    run(&mut engine, &module, "entry.releaseeffect();");
-    assert!(!engine.reachability(&Bare).unwrap().contains(&effect));
-    engine.collect(&mut Bare).unwrap();
+    let effect = run(&mut engine, &module, "entry.effect.value;");
+    assert!(engine.reachability(&Host).unwrap().contains(&effect));
+    run(&mut engine, &module, "entry.stop();");
+    assert!(!engine.reachability(&Host).unwrap().contains(&effect));
+    engine.collect(&mut Host).unwrap();
     assert!(engine.retain(&effect).is_err());
 
-    let pending = run(&mut engine, &module, "entry.pendingholder.value;");
-    run(&mut engine, &module, "entry.releasepending();");
-    assert!(!engine.reachability(&Bare).unwrap().contains(&pending));
-    engine.collect(&mut Bare).unwrap();
+    let pending = run(&mut engine, &module, "entry.pending.value;");
+    run(&mut engine, &module, "entry.cancel();");
+    assert!(!engine.reachability(&Host).unwrap().contains(&pending));
+    engine.collect(&mut Host).unwrap();
     assert!(engine.retain(&pending).is_err());
 
-    let computed = run(&mut engine, &module, "entry.computedholder.value;");
-    run(&mut engine, &module, "entry.releasecomputed();");
-    assert!(!engine.reachability(&Bare).unwrap().contains(&computed));
-    engine.collect(&mut Bare).unwrap();
+    let computed = run(&mut engine, &module, "entry.computed.value;");
+    run(&mut engine, &module, "entry.dispose();");
+    assert!(!engine.reachability(&Host).unwrap().contains(&computed));
+    engine.collect(&mut Host).unwrap();
     assert!(engine.retain(&computed).is_err());
 
-    let boundary = run(&mut engine, &module, "entry.boundaryholder.value;");
-    assert!(engine.reachability(&Bare).unwrap().contains(&boundary));
-    run(&mut engine, &module, "entry.releaseboundary();");
-    engine.checkpoint(&mut Bare).unwrap();
-    assert!(!engine.reachability(&Bare).unwrap().contains(&boundary));
-    engine.collect(&mut Bare).unwrap();
+    let boundary = run(&mut engine, &module, "entry.boundary.value;");
+    assert!(engine.reachability(&Host).unwrap().contains(&boundary));
+    run(&mut engine, &module, "entry.fail();");
+    engine.checkpoint(&mut Host).unwrap();
+    assert!(!engine.reachability(&Host).unwrap().contains(&boundary));
+    engine.collect(&mut Host).unwrap();
     assert!(engine.retain(&boundary).is_err());
 }
 
@@ -187,10 +187,10 @@ fn failures() {
     let artifact = workspace(&path);
     let module = artifact.entry.clone();
     let mut engine = Engine::default();
-    engine.execute(&artifact.javascript, &mut Bare).unwrap();
+    engine.execute(&artifact.javascript, &mut Host).unwrap();
 
     run(&mut engine, &module, "entry.update(2);");
-    engine.checkpoint(&mut Bare).unwrap();
+    engine.checkpoint(&mut Host).unwrap();
     assert_eq!(engine.jobs().rejected.len(), 2);
     assert!(
         engine
@@ -215,7 +215,7 @@ fn failures() {
         Value::Boolean(true)
     );
     run(&mut engine, &module, "entry.update(3);");
-    engine.checkpoint(&mut Bare).unwrap();
+    engine.checkpoint(&mut Host).unwrap();
     assert_eq!(
         run(
             &mut engine,
@@ -226,7 +226,7 @@ fn failures() {
     );
 
     run(&mut engine, &module, "entry.derive(2);");
-    engine.checkpoint(&mut Bare).unwrap();
+    engine.checkpoint(&mut Host).unwrap();
     assert_eq!(engine.jobs().rejected.len(), 3);
     assert!(
         engine
@@ -240,7 +240,7 @@ fn failures() {
         Value::Number(1.0)
     );
     run(&mut engine, &module, "entry.derive(3);");
-    engine.checkpoint(&mut Bare).unwrap();
+    engine.checkpoint(&mut Host).unwrap();
     assert_eq!(
         run(
             &mut engine,
@@ -251,7 +251,7 @@ fn failures() {
     );
 
     run(&mut engine, &module, "entry.recurse(true);");
-    engine.checkpoint(&mut Bare).unwrap();
+    engine.checkpoint(&mut Host).unwrap();
     assert_eq!(engine.jobs().rejected.len(), 4);
     assert!(
         engine
@@ -261,6 +261,6 @@ fn failures() {
             .any(|error| error.contains("reactive update limit exceeded"))
     );
     run(&mut engine, &module, "entry.recurse(false);");
-    engine.checkpoint(&mut Bare).unwrap();
+    engine.checkpoint(&mut Host).unwrap();
     assert_eq!(engine.jobs().queued, 0);
 }

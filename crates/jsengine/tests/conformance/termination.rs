@@ -1,4 +1,4 @@
-use super::native::Bare;
+use super::native::Host as Stub;
 use jsengine::{Addons, Engine, Failure, Fault, Value};
 
 struct Host {
@@ -80,7 +80,7 @@ fn native() {
             .unwrap(),
         Value::Number(7.0)
     );
-    let value = engine.execute("({code: 42});", &mut Bare).unwrap();
+    let value = engine.execute("({code: 42});", &mut Stub).unwrap();
     host.failure = Some(value.clone());
     engine.register("expected", value).unwrap();
     assert_eq!(
@@ -93,7 +93,7 @@ fn native() {
         Value::Boolean(true)
     );
     let foreign = Engine::default()
-        .execute("({code: 42});", &mut Bare)
+        .execute("({code: 42});", &mut Stub)
         .unwrap();
     host.failure = Some(foreign);
     let failure = engine

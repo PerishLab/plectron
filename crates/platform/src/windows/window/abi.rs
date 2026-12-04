@@ -30,7 +30,7 @@ pub(super) struct Spec {
 }
 
 #[repr(C)]
-pub(super) struct Unknown {
+pub(super) struct Interface {
     query: usize,
     add: usize,
     pub(super) release: unsafe extern "system" fn(*mut c_void) -> u32,

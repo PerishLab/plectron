@@ -6,13 +6,13 @@ use crate::{
 };
 use std::sync::Arc;
 
-pub(super) struct Context<'a> {
+pub(super) struct Ancestry<'a> {
     pub style: Arc<Style>,
     pub inherited: Inherited,
     pub previous: Option<&'a Arc<Element>>,
     pub identity: Option<&'a Arc<Element>>,
 }
-impl Context<'_> {
+impl Ancestry<'_> {
     fn text(&self, text: &str) -> Arc<str> {
         self.previous
             .and_then(|old| old.text.as_ref())
@@ -38,7 +38,7 @@ impl Element {
         Self::finish(
             document,
             node,
-            Context {
+            Ancestry {
                 style,
                 inherited,
                 previous: None,
@@ -51,7 +51,7 @@ impl Element {
     pub(super) fn finish(
         document: &Document,
         node: Node,
-        context: Context<'_>,
+        context: Ancestry<'_>,
         mut children: Vec<Arc<Self>>,
     ) -> Result<Self, Fault> {
         let entry = document.entry(node)?;
@@ -59,7 +59,7 @@ impl Element {
             Kind::Text(text) => Some(context.text(text)),
             _ => None,
         };
-        let Context {
+        let Ancestry {
             style,
             inherited,
             previous,

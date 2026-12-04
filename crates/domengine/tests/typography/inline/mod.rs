@@ -113,7 +113,7 @@ fn slices() {
                 .find(|fragment| fragment.node == Some(leaf.id()))
                 .unwrap();
             assert_eq!(
-                divided.hit(
+                divided.target(
                     fragment.rect.x + fragment.rect.width / 2,
                     fragment.rect.y + 10
                 ),
@@ -184,9 +184,9 @@ fn flow() {
         300,
     );
     assert_eq!(lines(&layout).len(), 3);
-    assert_eq!(layout.hit(2, 5), document.find("first"));
+    assert_eq!(layout.target(2, 5), document.find("first"));
     let last = lines(&layout)[2].1;
-    assert_eq!(layout.hit(2, last + 5), document.find("last"));
+    assert_eq!(layout.target(2, last + 5), document.find("last"));
     for markup in [
         "<p><span style='padding: 2px;'>A</span>B</p>",
         "<p><span><div>A</div></span>B</p>",
@@ -259,7 +259,7 @@ fn rebinding() {
             };
             if fragment.rect.width > 0 {
                 assert_eq!(
-                    actual.hit(
+                    actual.target(
                         fragment.rect.x + fragment.rect.width / 2,
                         fragment.rect.y + 10
                     ),

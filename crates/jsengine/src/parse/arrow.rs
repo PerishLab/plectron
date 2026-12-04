@@ -44,7 +44,7 @@ impl Parser {
         }
         let previous = self.asynchronous;
         self.asynchronous = false;
-        let params = if self.at("(") {
+        let parameters = if self.at("(") {
             self.parameters()?
         } else {
             Parameters {
@@ -64,7 +64,7 @@ impl Parser {
         self.asynchronous = asynchronous;
         let body = self.activation(true)?;
         self.asynchronous = previous;
-        let mut function = super::function::finish(params, body)?;
+        let mut function = super::function::finish(parameters, body)?;
         function.asynchronous = asynchronous;
         Ok(Expression::Arrow(function))
     }

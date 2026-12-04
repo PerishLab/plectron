@@ -4,7 +4,7 @@ mod pipeline;
 pub(crate) mod vertices;
 
 use crate::d3d12::buffer::{Batch, Split, transition};
-use crate::d3d12::ffi::{Com, constants, tables, types};
+use crate::d3d12::ffi::{Com, constants, descriptors, tables};
 use crate::d3d12::memory::Texture;
 use crate::shared::{Extent, Fault, Layer, Pass, Primitive, Rect};
 pub(crate) use frame::Frame;
@@ -62,7 +62,7 @@ impl Recorder<'_> {
         let rtv = self.frame.rtv(self.device, target)?;
         let channel = if root { 1.0f32 } else { 0.0f32 };
         let clear = [channel; 4];
-        let viewport = types::Viewport {
+        let viewport = descriptors::Viewport {
             x: 0.0,
             y: 0.0,
             width: data.1.width as f32,
@@ -70,7 +70,7 @@ impl Recorder<'_> {
             near: 0.0,
             far: 1.0,
         };
-        let scissor = types::Scissor {
+        let scissor = descriptors::Scissor {
             left: 0,
             top: 0,
             right: data.1.width as i32,

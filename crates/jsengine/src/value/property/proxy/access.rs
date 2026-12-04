@@ -5,59 +5,59 @@ use crate::{
     value::{Atom, View},
 };
 
-pub(super) fn keyvalue(key: &Atom) -> Value {
+pub(super) fn atom(key: &Atom) -> Value {
     match key {
         Atom::String(value) => Value::Text(value.clone()),
         Atom::Symbol(value) => Value::Symbol(*value),
     }
 }
 
-impl Engine {
+impl Proxy {
     pub(super) fn trap(
-        &mut self,
-        proxy: &Proxy,
+        &self,
+        engine: &mut Engine,
         name: &str,
         host: &mut impl Addons,
     ) -> Result<Option<(Value, Value)>, Failure> {
-        let Some(handler) = &proxy.handler else {
-            return Err(self.raise(Error::Type, "Proxy has been revoked"));
+        let Some(delegate) = &self.delegate else {
+            return Err(engine.raise(Error::Type, "Proxy has been revoked"));
         };
-        let method = self.read(&Access::direct(handler, name), host)?;
+        let method = engine.read(&Access::direct(delegate, name), host)?;
         if matches!(method, Value::Undefined | Value::Null) {
             return Ok(None);
         }
-        if self.callable(&method).is_err() {
-            return Err(self.raise(Error::Type, "Proxy trap is not callable"));
+        if engine.callable(&method).is_err() {
+            return Err(engine.raise(Error::Type, "Proxy trap is not callable"));
         }
-        Ok(Some((handler.clone(), method)))
+        Ok(Some((delegate.clone(), method)))
     }
 
-    pub(crate) fn proxyget(
-        &mut self,
-        proxy: &Proxy,
+    pub(crate) fn get(
+        &self,
+        engine: &mut Engine,
         key: &Atom,
         receiver: &Value,
         host: &mut impl Addons,
     ) -> Result<Value, Failure> {
-        let Some((handler, trap)) = self.trap(proxy, "get", host)? else {
-            return self.reading(
+        let Some((delegate, trap)) = self.trap(engine, "get", host)? else {
+            return engine.reading(
                 View {
-                    base: &proxy.target,
+                    base: &self.target,
                     receiver,
                     key: key.clone(),
                 },
                 host,
             );
         };
-        let result = self.apply(
+        let result = engine.apply(
             trap,
             Invocation {
-                receiver: handler,
-                arguments: vec![proxy.target.clone(), keyvalue(key), receiver.clone()],
+                receiver: delegate,
+                arguments: vec![self.target.clone(), atom(key), receiver.clone()],
             },
             host,
         )?;
-        if let Some(property) = self.observing(&proxy.target, key, host)?
+        if let Some(property) = engine.observing(&self.target, key, host)?
             && !property.configurable
         {
             match property.content {
@@ -65,10 +65,10 @@ impl Engine {
                     value,
                     writable: false,
                 } if !same(&value, &result) => {
-                    return Err(self.raise(Error::Type, "Proxy get violated fixed data property"));
+                    return Err(engine.raise(Error::Type, "Proxy get violated fixed data property"));
                 }
                 Content::Accessor { get: None, .. } if result != Value::Undefined => {
-                    return Err(self.raise(Error::Type, "Proxy get violated getter absence"));
+                    return Err(engine.raise(Error::Type, "Proxy get violated getter absence"));
                 }
                 _ => (),
             }
@@ -76,18 +76,18 @@ impl Engine {
         Ok(result)
     }
 
-    pub(crate) fn proxyset(
-        &mut self,
-        proxy: &Proxy,
+    pub(crate) fn set(
+        &self,
+        engine: &mut Engine,
         key: &Atom,
         pair: (Value, &Value),
         host: &mut impl Addons,
     ) -> Result<bool, Failure> {
         let (value, receiver) = pair;
-        let Some((handler, trap)) = self.trap(proxy, "set", host)? else {
-            return self.attempting(
+        let Some((delegate, trap)) = self.trap(engine, "set", host)? else {
+            return engine.attempting(
                 View {
-                    base: &proxy.target,
+                    base: &self.target,
                     receiver,
                     key: key.clone(),
                 },
@@ -95,14 +95,14 @@ impl Engine {
                 host,
             );
         };
-        let result = self
+        let result = engine
             .apply(
                 trap,
                 Invocation {
-                    receiver: handler,
+                    receiver: delegate,
                     arguments: vec![
-                        proxy.target.clone(),
-                        keyvalue(key),
+                        self.target.clone(),
+                        atom(key),
                         value.clone(),
                         receiver.clone(),
                     ],
@@ -111,7 +111,7 @@ impl Engine {
             )?
             .truth();
         if result
-            && let Some(property) = self.observing(&proxy.target, key, host)?
+            && let Some(property) = engine.observing(&self.target, key, host)?
             && !property.configurable
         {
             match property.content {
@@ -119,10 +119,10 @@ impl Engine {
                     value: old,
                     writable: false,
                 } if !same(&old, &value) => {
-                    return Err(self.raise(Error::Type, "Proxy set violated fixed data property"));
+                    return Err(engine.raise(Error::Type, "Proxy set violated fixed data property"));
                 }
                 Content::Accessor { set: None, .. } => {
-                    return Err(self.raise(Error::Type, "Proxy set violated setter absence"));
+                    return Err(engine.raise(Error::Type, "Proxy set violated setter absence"));
                 }
                 _ => (),
             }
@@ -130,58 +130,58 @@ impl Engine {
         Ok(result)
     }
 
-    pub(crate) fn proxyhas(
-        &mut self,
-        proxy: &Proxy,
+    pub(crate) fn has(
+        &self,
+        engine: &mut Engine,
         key: &Atom,
         host: &mut impl Addons,
     ) -> Result<bool, Failure> {
-        let Some((handler, trap)) = self.trap(proxy, "has", host)? else {
-            return self.checking(&proxy.target, key, host);
+        let Some((delegate, trap)) = self.trap(engine, "has", host)? else {
+            return engine.checking(&self.target, key, host);
         };
-        let result = self
+        let result = engine
             .apply(
                 trap,
                 Invocation {
-                    receiver: handler,
-                    arguments: vec![proxy.target.clone(), keyvalue(key)],
+                    receiver: delegate,
+                    arguments: vec![self.target.clone(), atom(key)],
                 },
                 host,
             )?
             .truth();
         if !result
-            && let Some(property) = self.observing(&proxy.target, key, host)?
-            && (!property.configurable || !self.testing(&proxy.target, host)?)
+            && let Some(property) = engine.observing(&self.target, key, host)?
+            && (!property.configurable || !engine.testing(&self.target, host)?)
         {
-            return Err(self.raise(Error::Type, "Proxy has concealed target property"));
+            return Err(engine.raise(Error::Type, "Proxy has concealed target property"));
         }
         Ok(result)
     }
 
-    pub(crate) fn proxydelete(
-        &mut self,
-        proxy: &Proxy,
+    pub(crate) fn delete(
+        &self,
+        engine: &mut Engine,
         key: &Atom,
         host: &mut impl Addons,
     ) -> Result<bool, Failure> {
-        let Some((handler, trap)) = self.trap(proxy, "deleteProperty", host)? else {
-            return self.removing(&proxy.target, key, host);
+        let Some((delegate, trap)) = self.trap(engine, "deleteProperty", host)? else {
+            return engine.removing(&self.target, key, host);
         };
-        let result = self
+        let result = engine
             .apply(
                 trap,
                 Invocation {
-                    receiver: handler,
-                    arguments: vec![proxy.target.clone(), keyvalue(key)],
+                    receiver: delegate,
+                    arguments: vec![self.target.clone(), atom(key)],
                 },
                 host,
             )?
             .truth();
         if result
-            && let Some(property) = self.observing(&proxy.target, key, host)?
-            && (!property.configurable || !self.testing(&proxy.target, host)?)
+            && let Some(property) = engine.observing(&self.target, key, host)?
+            && (!property.configurable || !engine.testing(&self.target, host)?)
         {
-            return Err(self.raise(Error::Type, "Proxy delete concealed target property"));
+            return Err(engine.raise(Error::Type, "Proxy delete concealed target property"));
         }
         Ok(result)
     }

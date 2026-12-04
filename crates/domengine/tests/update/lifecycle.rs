@@ -122,8 +122,8 @@ fn ownership() {
     let a = test.document.find("a").unwrap();
     test.document.replace(a, "Changed").unwrap();
     test.check();
-    for cache in test.manager.inspect() {
-        test.manager.command(cache.id, Command::Destroy).unwrap();
+    for cache in test.registry.inspect() {
+        test.registry.command(cache.id, Command::Destroy).unwrap();
     }
     test.capture.enable(false);
     test.check();

@@ -27,7 +27,7 @@ struct Cli {
 }
 
 #[derive(Serialize)]
-struct Ready<'a> {
+struct Readiness<'a> {
     url: String,
     root: &'a Path,
     pid: u32,
@@ -96,7 +96,7 @@ fn startup(cli: Cli) -> Result<(PathBuf, Server, Arc<AtomicBool>), String> {
         .map_err(|error| error.to_string())?;
     println!(
         "{}",
-        serde_json::to_string(&Ready {
+        serde_json::to_string(&Readiness {
             url: format!("http://127.0.0.1:{port}/"),
             root: &root,
             pid: std::process::id(),

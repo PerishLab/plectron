@@ -2,13 +2,13 @@ import { create as tracking } from "./tracking.ts";
 import { create as regions } from "./boundary.ts";
 import { create as scheduling } from "./scheduler.ts";
 import { remove, same } from "./value.ts";
-import type { Context, Handler, Report, Setup, Unit } from "./model.ts";
+import type { State, Recover, Report, Setup, Unit } from "./model.ts";
 
 const states = new WeakMap<Scope, ReturnType<typeof initialize>>();
 
 const initialize = function () {
     const root: Unit = {children: [], parent: null, live: true, epoch: 0};
-    const context: Context = {active: null, owner: root, disposed: false, scheduler: null};
+    const context: State = {active: null, owner: root, disposed: false, scheduler: null};
     const dependencies = tracking(context);
     const clear = (unit: Unit) => {
         const children = [...unit.children];
@@ -24,7 +24,7 @@ const initialize = function () {
         if (unit.version !== undefined) { unit.version += 1; }
         context.scheduler.cancel(unit);
         clear(unit);
-        if (unit.handler !== undefined) { unit.handler = undefined; }
+        if (unit.recover !== undefined) { unit.recover = undefined; }
         if (unit.parent !== null) { remove(unit.parent.children, unit); }
         unit.parent = null;
     };
@@ -138,8 +138,8 @@ class Scope {
     computed<T>(fn: () => T) { return state(this).computed(fn); }
     batch<T>(fn: () => T): T { return state(this).batch(fn); }
     untrack<T>(fn: () => T): T { return state(this).untrack(fn); }
-    boundary<T>(fn: Setup<T>, handler: Handler, report?: Report) {
-        return state(this).boundary(fn, handler, report);
+    boundary<T>(fn: Setup<T>, recover: Recover, report?: Report) {
+        return state(this).boundary(fn, recover, report);
     }
     dispose() { return state(this).dispose(); }
 }

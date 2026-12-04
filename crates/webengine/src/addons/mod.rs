@@ -85,8 +85,8 @@ enum Native {
     Cancel(usize),
     Body(usize, request::Body),
     Register,
-    Rebind(crate::keyboard::Context, crate::keyboard::Handle),
-    Dispose(crate::keyboard::Context, crate::keyboard::Handle),
+    Rebind(crate::keyboard::Domain, crate::keyboard::Handle),
+    Dispose(crate::keyboard::Domain, crate::keyboard::Handle),
     Find,
     Element,
     Text,
@@ -168,7 +168,7 @@ impl Web {
         document: Document,
         styling: (Sheet, Arc<Mutex<Animations>>, std::time::Instant),
         config: config::Store,
-        caches: &shared::cache::Manager,
+        caches: &shared::cache::Registry,
     ) -> Result<Self, Fault> {
         let (sheet, animations, clock) = styling;
         Ok(Self {

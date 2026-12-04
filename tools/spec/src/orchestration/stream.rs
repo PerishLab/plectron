@@ -97,11 +97,11 @@ pub fn summarize(samples: &[Value]) -> Result<Value> {
             .iter()
             .map(|row| json!(row["total"].as_f64().unwrap_or(f64::NAN) / (rounds * lanes) as f64))
             .collect::<Vec<_>>();
-        let roundsamples = rows
+        let batch = rows
             .iter()
             .flat_map(|row| row["samples"].as_array().into_iter().flatten().cloned())
             .collect::<Vec<_>>();
-        result.insert(key, json!({"processes": rows.len(), "rounds": rounds, "lanes": lanes, "total": stats(&rows.iter().map(|row| row["total"].clone()).collect::<Vec<_>>())?, "artifact": stats(&artifacts)?, "round": stats(&roundsamples)?}));
+        result.insert(key, json!({"processes": rows.len(), "rounds": rounds, "lanes": lanes, "total": stats(&rows.iter().map(|row| row["total"].clone()).collect::<Vec<_>>())?, "artifact": stats(&artifacts)?, "round": stats(&batch)?}));
     }
     Ok(Value::Object(result))
 }

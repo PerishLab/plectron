@@ -126,7 +126,7 @@ impl<B: Backend, R: Renderer> Platform<B, R> {
             }
             Event::Pointer { x, y } => {
                 if page.state() == State::Ready && page.presented().is_some() {
-                    let hit = page.hit(*x, *y);
+                    let hit = page.locate(*x, *y);
                     page.dispatch(&hit)?;
                 }
                 Ok(true)

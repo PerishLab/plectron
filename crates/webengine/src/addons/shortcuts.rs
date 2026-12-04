@@ -1,7 +1,7 @@
 use super::{Native, Web, text};
 use crate::{
     Fault, error,
-    keyboard::{self, Binding, Chord, Context, Handle, Set},
+    keyboard::{self, Binding, Chord, Domain, Handle, Set},
 };
 use jsengine::{Engine, Value};
 
@@ -21,7 +21,7 @@ impl Web {
         let [context, priority, entries] = arguments else {
             return Err(Fault("expected scope, priority and binding records".into()));
         };
-        let context = Context::parse(text(context)?)?;
+        let context = Domain::parse(text(context)?)?;
         let set = parse(engine, priority, entries)?;
         let handle = self.keyboard.scope(context).register(set).map_err(error)?;
         self.ticket(engine, context, handle)
@@ -30,7 +30,7 @@ impl Web {
     fn ticket(
         &mut self,
         engine: &mut Engine,
-        context: Context,
+        context: Domain,
         handle: Handle,
     ) -> Result<Value, Fault> {
         let replace = self.bind(engine, Native::Rebind(context, handle.clone()));

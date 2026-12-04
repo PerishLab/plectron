@@ -1,4 +1,4 @@
-use crate::{Context, Kind, Outcome, Record, context, native};
+use crate::{Kind, Outcome, Record, Scope, native, scope};
 use std::{marker::PhantomData, rc::Rc};
 
 pub struct Guard {
@@ -7,7 +7,7 @@ pub struct Guard {
     marker: Option<u64>,
 }
 struct Active {
-    context: Context,
+    scope: Scope,
     record: Record,
     cpu: Option<u64>,
 }
@@ -21,49 +21,44 @@ impl Guard {
     }
     pub(crate) fn blocked() -> Self {
         let id = crate::session::identity();
-        context::push(id, None);
+        scope::push(id, None);
         Self {
             marker: Some(id),
             active: None,
             local: PhantomData,
         }
     }
-    pub(crate) fn new(context: Context, name: String, kind: Kind) -> Self {
+    pub(crate) fn new(scope: Scope, name: String, kind: Kind) -> Self {
         let id = crate::session::identity();
-        let options = context.session.0.options;
-        let signpost =
-            options.native && native::begin(id, context.session.0.id, context.parent, &name);
+        let options = scope.session.0.options;
+        let emitted = options.native && native::begin(id, scope.session.0.id, scope.parent, &name);
         let record = Record {
             id,
-            parent: context.parent,
+            parent: scope.parent,
             enclosing: crate::current()
-                .filter(|outer| outer.session.0.id == context.session.0.id)
+                .filter(|outer| outer.session.0.id == scope.session.0.id)
                 .and_then(|outer| outer.parent),
             name,
             kind,
-            thread: context::thread(),
+            thread: scope::thread(),
             native: native::thread(),
-            start: context.session.0.elapsed(),
+            start: scope.session.0.elapsed(),
             end: 0,
             cpu: None,
             outcome: Outcome::Abandoned,
-            signpost,
+            emitted,
         };
         let cpu = options.cpu.then(native::cpu).flatten();
-        context::push(
+        scope::push(
             id,
-            Some(Context {
-                session: context.session.clone(),
+            Some(Scope {
+                session: scope.session.clone(),
                 parent: Some(id),
             }),
         );
         Self {
             marker: Some(id),
-            active: Some(Active {
-                context,
-                record,
-                cpu,
-            }),
+            active: Some(Active { scope, record, cpu }),
             local: PhantomData,
         }
     }
@@ -76,21 +71,21 @@ impl Guard {
     }
     fn close(&mut self, outcome: Outcome) {
         if let Some(id) = self.marker.take() {
-            context::remove(id);
+            scope::remove(id);
         }
         let Some(mut active) = self.active.take() else {
             return;
         };
-        active.record.end = active.context.session.0.elapsed();
+        active.record.end = active.scope.session.0.elapsed();
         active.record.cpu = active
             .cpu
             .and_then(|start| native::cpu()?.checked_sub(start));
         active.record.outcome = outcome;
-        if active.record.signpost {
+        if active.record.emitted {
             native::end(active.record.id, outcome);
         }
         let mut state = active
-            .context
+            .scope
             .session
             .0
             .state

@@ -1,7 +1,7 @@
 use super::{constraints, html};
 use ::fixtures::Text;
 use domengine::{Input, Layout, Pipeline, Shaper, Sheet};
-use shared::cache::Manager;
+use shared::cache::Registry;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -110,14 +110,14 @@ fn attachments() {
 #[test]
 fn deduplication() {
     let document = html::parse("<div><p>same</p><p>same</p></div>").unwrap();
-    let manager = Manager::default();
+    let registry = Registry::default();
     let config = config::Store::default();
     config.set("layout.retention", false.into());
-    let mut pipeline = Pipeline::configured(Text, &manager, config).unwrap();
+    let mut pipeline = Pipeline::configured(Text, &registry, config).unwrap();
     let input = Input::capture(&document, &Sheet::default()).unwrap();
     pipeline.build(&input, constraints(128)).unwrap();
     let requests = || {
-        manager
+        registry
             .inspect()
             .into_iter()
             .find(|cache| cache.name == "attachments")

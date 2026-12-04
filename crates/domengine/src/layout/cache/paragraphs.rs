@@ -3,7 +3,7 @@ use crate::layout::input::Key;
 use crate::layout::text::operation::{Access, Node};
 use crate::layout::text::paragraph::Paragraph;
 use serde::Deserialize;
-use shared::cache::{Cache, Manager, Policy};
+use shared::cache::{Cache, Policy, Registry};
 use std::sync::Arc;
 
 type Size = [usize; 2];
@@ -27,9 +27,9 @@ struct Entry {
     node: Node,
 }
 impl Paragraphs {
-    pub fn new(manager: &Manager, config: config::Store) -> Result<Self, shared::cache::Fault> {
+    pub fn new(registry: &Registry, config: config::Store) -> Result<Self, shared::cache::Fault> {
         Ok(Self {
-            cache: manager.register("paragraphs", POLICY)?,
+            cache: registry.register("paragraphs", POLICY)?,
             config,
             policy: None,
             routing: true,

@@ -47,9 +47,9 @@ impl Display {
         self.pan(scene, 0, delta)
     }
     pub fn pan(&mut self, scene: u64, space: u64, delta: i64) -> Result<(), Fault> {
-        self.moveby(scene, space, delta, super::change::Cause::Program)
+        self.offset(scene, space, delta, super::change::Cause::Program)
     }
-    fn moveby(
+    fn offset(
         &mut self,
         scene: u64,
         space: u64,
@@ -79,7 +79,7 @@ impl Display {
         let reasons = BTreeMap::from([(space, cause)]);
         if self.offsets(
             offsets,
-            super::change::Context {
+            super::change::Projection {
                 reasons: &reasons,
                 scene: Some(&scene),
                 layout: layout.as_deref(),
@@ -101,7 +101,7 @@ impl Display {
             self.scrolls.clear();
             return self.offsets(
                 BTreeMap::new(),
-                super::change::Context {
+                super::change::Projection {
                     reasons: &BTreeMap::new(),
                     scene: None,
                     layout,
@@ -183,7 +183,7 @@ impl Display {
         });
         self.offsets(
             offsets,
-            super::change::Context {
+            super::change::Projection {
                 reasons: &reasons,
                 scene: Some(next),
                 layout,
@@ -216,7 +216,7 @@ impl Display {
         let scene = scene.id();
         let revision = self.visual.revision;
         self.interact(space, delta);
-        self.moveby(scene, space, delta, super::change::Cause::User)?;
+        self.offset(scene, space, delta, super::change::Cause::User)?;
         Ok(if self.visual.revision == revision {
             Disposition::Blocked
         } else {

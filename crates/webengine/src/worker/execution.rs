@@ -18,7 +18,7 @@ pub(super) struct Channels {
     pub id: u64,
     pub inbox: Receiver<Task>,
     pub outbox: Publisher,
-    pub context: Option<observe::Context>,
+    pub context: Option<observe::Scope>,
 }
 
 pub(super) struct Setup {
@@ -126,8 +126,8 @@ impl Content {
             Action::Dispatch(hit) => self.target(hit.node()).map(|()| String::new()),
             Action::Transition { from, to } => self
                 .transition(
-                    from.as_ref().and_then(crate::Hit::node),
-                    to.as_ref().and_then(crate::Hit::node),
+                    from.as_ref().and_then(crate::Target::node),
+                    to.as_ref().and_then(crate::Target::node),
                 )
                 .map(|()| String::new()),
             Action::Input(input) => self.input(&input).map(|outcome| {

@@ -1,6 +1,6 @@
 use domengine::{Capture, Document, Layout, Pipeline, Sheet, html, style::Resolver};
 use fixtures::Text;
-use shared::cache::Manager;
+use shared::cache::Registry;
 
 fn build(
     capture: &mut Capture,
@@ -20,10 +20,10 @@ fn build(
 
 #[test]
 fn geometry() {
-    let manager = Manager::default();
+    let registry = Registry::default();
     let config = config::Store::default();
-    let mut pipeline = Pipeline::configured(Text, &manager, config.clone()).unwrap();
-    let mut capture = Capture::new(Resolver::managed(Sheet::default(), &manager).unwrap());
+    let mut pipeline = Pipeline::configured(Text, &registry, config.clone()).unwrap();
+    let mut capture = Capture::new(Resolver::managed(Sheet::default(), &registry).unwrap());
     let mut document = html::parse(&format!(
         "<div id='body'>{}</div>",
         "<p>Alpha</p>".repeat(80)
@@ -73,14 +73,14 @@ fn geometry() {
 
 #[test]
 fn sequences() {
-    let manager = Manager::default();
+    let registry = Registry::default();
     let config = config::Store::default();
     config.set(
         "layout.sequences",
         serde_json::json!({"read": true, "write": true, "entries": 256, "bytes": 16_777_216}),
     );
-    let mut pipeline = Pipeline::configured(Text, &manager, config.clone()).unwrap();
-    let mut capture = Capture::new(Resolver::managed(Sheet::default(), &manager).unwrap());
+    let mut pipeline = Pipeline::configured(Text, &registry, config.clone()).unwrap();
+    let mut capture = Capture::new(Resolver::managed(Sheet::default(), &registry).unwrap());
     let mut document = html::parse(&format!(
         "<div id='body' style='display: flex; flex-direction: column; height: 120px; gap: 3px;'>{}</div>",
         (0..65)
@@ -96,7 +96,7 @@ fn sequences() {
         .replace(document.find("p64").unwrap(), "New tail")
         .unwrap();
     build(&mut capture, &mut pipeline, &document, 128);
-    let cache = manager
+    let cache = registry
         .inspect()
         .into_iter()
         .find(|cache| cache.name == "sequences")
@@ -144,7 +144,7 @@ fn sequences() {
         serde_json::json!({"read": true, "write": true, "entries": 1, "bytes": 1}),
     );
     build(&mut capture, &mut pipeline, &document, 96);
-    let cache = manager
+    let cache = registry
         .inspect()
         .into_iter()
         .find(|cache| cache.name == "sequences")

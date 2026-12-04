@@ -25,7 +25,7 @@ impl Engine {
         if let Expression::Function(function) | Expression::Arrow(function) = input.0
             && let Some(name) = input.1
         {
-            self.signature(&value, name, function.params.arity());
+            self.signature(&value, name, function.parameters.arity());
         }
         Ok(value)
     }
@@ -50,7 +50,7 @@ impl Engine {
         let length = class
             .constructor
             .as_ref()
-            .map_or(0, |function| function.params.arity());
+            .map_or(0, |function| function.parameters.arity());
         self.signature(&constructor, name, length);
         let definition = Definition {
             constructor,

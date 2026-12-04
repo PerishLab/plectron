@@ -1,6 +1,6 @@
 use domengine::{Constraints, Extent, Input, Layout, Pipeline, Sheet, html};
 use fixtures::Text;
-use shared::cache::{Command, Manager};
+use shared::cache::{Command, Registry};
 
 #[test]
 fn rebinding() {
@@ -16,8 +16,8 @@ fn rebinding() {
     let input = Input::capture(&document, &Sheet::default()).unwrap();
     let config = config::Store::default();
     config.set("layout.materialization", false.into());
-    let manager = Manager::default();
-    let mut engine = Pipeline::configured(Text, &manager, config.clone()).unwrap();
+    let registry = Registry::default();
+    let mut engine = Pipeline::configured(Text, &registry, config.clone()).unwrap();
     let mut previous = None;
     for width in [80, 96, 64, 80] {
         let constraints = Constraints::viewport(Extent { width, height: 128 });
@@ -28,20 +28,20 @@ fn rebinding() {
         assert!(engine.inspect().construction.text.generated < 64 * 30);
         for point in [(1, 1), (3, 33), (50, 110)] {
             assert_eq!(
-                actual.hit(point.0, point.1),
-                reference.hit(point.0, point.1)
+                actual.target(point.0, point.1),
+                reference.target(point.0, point.1)
             );
         }
         previous = Some(actual);
     }
     let old = previous.unwrap();
     let fragments = old.fragments().to_vec();
-    let cache = manager
+    let cache = registry
         .inspect()
         .into_iter()
         .find(|cache| cache.name == "glyphs")
         .unwrap();
-    manager.command(cache.id, Command::Clear).unwrap();
+    registry.command(cache.id, Command::Clear).unwrap();
     config.set("layout.payloads", false.into());
     let constraints = Constraints::viewport(Extent {
         width: 72,
@@ -77,26 +77,26 @@ fn recording() {
     for enabled in [false, true] {
         let config = config::Store::default();
         config.set("paint.identity", enabled.into());
-        let manager = Manager::default();
-        let mut painter = domengine::Painter::configured(&manager, config).unwrap();
+        let registry = Registry::default();
+        let mut painter = domengine::Painter::configured(&registry, config).unwrap();
         let items = painter.build(&layout).unwrap();
         assert_eq!(
             graphics::shared::raster(layout.extent(), &items).unwrap(),
             expected
         );
         assert_eq!(painter.inspect().identified > 0, enabled);
-        let identities = manager
+        let identities = registry
             .inspect()
             .into_iter()
             .find(|cache| cache.name == "records")
             .unwrap();
-        manager.command(identities.id, Command::Clear).unwrap();
-        let subsequences = manager
+        registry.command(identities.id, Command::Clear).unwrap();
+        let recordings = registry
             .inspect()
             .into_iter()
             .find(|cache| cache.name == "subsequences")
             .unwrap();
-        manager.command(subsequences.id, Command::Clear).unwrap();
+        registry.command(recordings.id, Command::Clear).unwrap();
         assert_eq!(
             graphics::shared::raster(layout.extent(), &painter.build(&layout).unwrap()).unwrap(),
             expected

@@ -6,14 +6,14 @@ mod keys;
 
 use crate::{
     Engine, Error, Failure, Fault, Property, Value,
-    value::{Call, Construct, Object},
+    value::{Call, Construct, Record},
 };
 use std::collections::BTreeMap;
 
 #[derive(Clone)]
 pub(crate) struct Proxy {
     pub target: Value,
-    pub handler: Option<Value>,
+    pub delegate: Option<Value>,
 }
 
 impl Engine {
@@ -35,8 +35,8 @@ impl Engine {
 
     pub(crate) fn revocable(&mut self, args: &[Value]) -> Result<Value, Failure> {
         let target = args.first().cloned().unwrap_or(Value::Undefined);
-        let handler = args.get(1).cloned().unwrap_or(Value::Undefined);
-        let proxy = self.proxy(&target, &handler)?;
+        let delegate = args.get(1).cloned().unwrap_or(Value::Undefined);
+        let proxy = self.proxy(&target, &delegate)?;
         let Value::Object(handle) = proxy else {
             unreachable!();
         };
@@ -47,13 +47,13 @@ impl Engine {
         ]))?)
     }
 
-    pub fn proxy(&mut self, target: &Value, handler: &Value) -> Result<Value, Failure> {
+    pub fn proxy(&mut self, target: &Value, delegate: &Value) -> Result<Value, Failure> {
         self.validate(target)?;
-        self.validate(handler)?;
-        if !matches!(target, Value::Object(_)) || !matches!(handler, Value::Object(_)) {
+        self.validate(delegate)?;
+        if !matches!(target, Value::Object(_)) || !matches!(delegate, Value::Object(_)) {
             return Err(self.raise(Error::Type, "Proxy target and handler must be objects"));
         }
-        let mut object = Object::new(Default::default());
+        let mut object = Record::new(Default::default());
         if let Value::Object(handle) = target {
             if self.objects[handle.slot].call.is_some() {
                 object.call = Some(Call::Proxy);
@@ -64,7 +64,7 @@ impl Engine {
         }
         object.proxy = Some(Proxy {
             target: target.clone(),
-            handler: Some(handler.clone()),
+            delegate: Some(delegate.clone()),
         });
         Ok(self.allocate(object))
     }
@@ -77,11 +77,11 @@ impl Engine {
         let Some(proxy) = &mut self.objects[handle.slot].proxy else {
             return Err(Fault("expected Proxy".into()));
         };
-        proxy.handler = None;
+        proxy.delegate = None;
         Ok(())
     }
 
-    pub(crate) fn proxydata(&self, value: &Value) -> Option<Proxy> {
+    pub(crate) fn delegation(&self, value: &Value) -> Option<Proxy> {
         let Value::Object(handle) = value else {
             return None;
         };
@@ -93,7 +93,7 @@ impl Engine {
 
     pub(crate) fn guard(&self, value: &Value) -> Result<(), Fault> {
         self.validate(value)?;
-        if self.proxydata(value).is_some() {
+        if self.delegation(value).is_some() {
             return Err(Fault("Proxy requires an execution context".into()));
         }
         Ok(())

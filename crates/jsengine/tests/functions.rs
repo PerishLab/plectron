@@ -8,7 +8,7 @@ impl Addons for Host {
 }
 
 fn check(source: &str, assertion: &str) {
-    for mode in [Mode::Off, Mode::Eager, Mode::Hot(2)] {
+    for mode in [Mode::Interpreter, Mode::Eager, Mode::Hot(2)] {
         let mut engine = Engine::default();
         engine.tier(mode);
         engine

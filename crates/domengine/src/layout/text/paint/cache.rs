@@ -1,7 +1,7 @@
 use super::Payload;
 use crate::{Fault, layout::text::paragraph::Lines};
 use serde::Deserialize;
-use shared::cache::{Cache as Store, Cost, Manager, Policy};
+use shared::cache::{Cache as Store, Cost, Policy, Registry};
 use std::{
     hash::{Hash, Hasher},
     sync::{Arc, Weak},
@@ -35,9 +35,9 @@ pub(in crate::layout) struct Cache {
     enabled: bool,
 }
 impl Cache {
-    pub fn new(manager: &Manager, config: config::Store) -> Result<Self, shared::cache::Fault> {
+    pub fn new(registry: &Registry, config: config::Store) -> Result<Self, shared::cache::Fault> {
         Ok(Self {
-            values: manager.register("glyphs", POLICY)?,
+            values: registry.register("glyphs", POLICY)?,
             config,
             setting: None,
             enabled: true,

@@ -50,7 +50,7 @@ pub enum Statement {
     },
     Return(Option<Expression>),
     Throw(Expression),
-    Try(Handler),
+    Try(Protection),
     Empty,
     For(Iteration),
     Break,
@@ -82,7 +82,7 @@ pub struct Iteration {
 }
 
 #[derive(Debug, Clone)]
-pub struct Handler {
+pub struct Protection {
     pub body: Vec<Statement>,
     pub catch: Option<Catch>,
     pub finally: Option<Vec<Statement>>,
@@ -97,7 +97,7 @@ pub struct Catch {
 #[derive(Debug, Clone, Default)]
 pub struct Function {
     pub asynchronous: bool,
-    pub params: Arc<Parameters>,
+    pub parameters: Arc<Parameters>,
     pub body: Arc<[Statement]>,
 }
 

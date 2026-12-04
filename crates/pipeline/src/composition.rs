@@ -2,10 +2,10 @@ use crate::{Graph, Node, Observer, Topology};
 
 pub struct Step<N>(pub(crate) N);
 pub struct Then<A, B>(pub(crate) A, pub(crate) B);
-pub struct Pair<A, B>(pub(crate) A, pub(crate) B);
+pub struct Parallel<A, B>(pub(crate) A, pub(crate) B);
 impl<N> crate::sealed::Sealed for Step<N> {}
 impl<A, B> crate::sealed::Sealed for Then<A, B> {}
-impl<A, B> crate::sealed::Sealed for Pair<A, B> {}
+impl<A, B> crate::sealed::Sealed for Parallel<A, B> {}
 
 impl<N: Node> Graph for Step<N> {
     type Input = N::Input;
@@ -51,7 +51,7 @@ where
     }
 }
 
-impl<A: Graph, B: Graph<Error = A::Error>> Graph for Pair<A, B> {
+impl<A: Graph, B: Graph<Error = A::Error>> Graph for Parallel<A, B> {
     type Input = (A::Input, B::Input);
     type Output = (A::Output, B::Output);
     type Error = A::Error;

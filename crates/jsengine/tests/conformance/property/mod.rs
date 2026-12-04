@@ -3,13 +3,13 @@ mod literal;
 mod prototype;
 mod proxy;
 mod reflect;
-use crate::native::Bare;
+use crate::native::Host;
 use jsengine::{Engine, Failure, Value};
 
 #[test]
 fn attributes() {
     let mut engine = Engine::default();
-    let class = engine.execute("class C { constructor(value) { this.value = value; } method() {} static make() {} } C;", &mut Bare).unwrap();
+    let class = engine.execute("class C { constructor(value) { this.value = value; } method() {} static make() {} } C;", &mut Host).unwrap();
     let descriptor = engine.descriptor(&class, "prototype").unwrap().unwrap();
     assert!(descriptor.writable() == Some(false));
     assert!(!descriptor.enumerable);
@@ -32,7 +32,7 @@ fn attributes() {
         assert!(property.configurable);
     }
     let instance = engine
-        .construct(class, vec![Value::Number(7.0)], &mut Bare)
+        .construct(class, vec![Value::Number(7.0)], &mut Host)
         .unwrap();
     let property = engine.descriptor(&instance, "value").unwrap().unwrap();
     assert!(property.writable() == Some(true) && property.enumerable && property.configurable);
@@ -56,12 +56,12 @@ fn attributes() {
 #[test]
 fn intrinsics() {
     let mut engine = Engine::default();
-    let function = engine.execute("(function () {});", &mut Bare).unwrap();
+    let function = engine.execute("(function () {});", &mut Host).unwrap();
     let property = engine.descriptor(&function, "prototype").unwrap().unwrap();
     assert_eq!(property.writable(), Some(true));
     assert!(!property.enumerable);
     assert!(!property.configurable);
-    let error = engine.execute("new Error('message');", &mut Bare).unwrap();
+    let error = engine.execute("new Error('message');", &mut Host).unwrap();
     assert!(
         !engine
             .descriptor(&error, "message")
@@ -69,7 +69,7 @@ fn intrinsics() {
             .unwrap()
             .enumerable
     );
-    let array = engine.execute("[1, 2];", &mut Bare).unwrap();
+    let array = engine.execute("[1, 2];", &mut Host).unwrap();
     let property = engine.descriptor(&array, "length").unwrap().unwrap();
     assert_eq!(property.writable(), Some(true));
     assert!(!property.enumerable);
@@ -88,17 +88,17 @@ fn freezing() {
     let prototype = engine
         .execute(
             "const C = function () {}; C.prototype.value = 7; C.prototype;",
-            &mut Bare,
+            &mut Host,
         )
         .unwrap();
     engine.freeze(&prototype).unwrap();
     let property = engine.descriptor(&prototype, "value").unwrap().unwrap();
     assert!(property.writable() == Some(false));
     assert!(!property.configurable);
-    assert_eq!(engine.execute("const a = new C(); try { a.value = 8; } catch (error) { error.constructor === TypeError; }", &mut Bare).unwrap(), Value::Boolean(true));
+    assert_eq!(engine.execute("const a = new C(); try { a.value = 8; } catch (error) { error.constructor === TypeError; }", &mut Host).unwrap(), Value::Boolean(true));
     assert_eq!(
         engine
-            .execute("a.extra = 1; a.value + a.extra;", &mut Bare)
+            .execute("a.extra = 1; a.value + a.extra;", &mut Host)
             .unwrap(),
         Value::Number(8.0)
     );

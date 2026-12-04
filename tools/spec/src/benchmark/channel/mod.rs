@@ -24,7 +24,8 @@ pub struct Sample {
 }
 #[derive(Serialize, Deserialize)]
 pub struct Report {
-    pub first: Latency,
+    #[serde(rename = "first")]
+    pub response: Latency,
     pub control: Latency,
     pub bytes: u64,
     pub completed: u64,
@@ -55,13 +56,13 @@ impl Latency {
         }
     }
 }
-pub struct Context {
+pub struct Trial {
     pub executable: std::path::PathBuf,
     pub temporary: std::path::PathBuf,
     pub platform: String,
 }
 #[cfg(unix)]
-pub fn run(context: Context) -> Result<Benchmark> {
+pub fn run(context: Trial) -> Result<Benchmark> {
     let mut samples = Vec::new();
     for repetition in 0..3 {
         for length in [65_536, 1_048_576, 8_388_608] {
@@ -83,7 +84,7 @@ fn error(error: impl std::fmt::Display) -> String {
 }
 
 #[cfg(not(unix))]
-pub fn run(_: Context) -> Result<Benchmark> {
+pub fn run(_: Trial) -> Result<Benchmark> {
     Err("channel benchmarks require Unix".into())
 }
 
@@ -98,7 +99,7 @@ mod tests {
     fn unavailable() {
         let directory = tempfile::tempdir().unwrap();
         let output = directory.path().join("output");
-        let context = super::Context {
+        let context = super::Trial {
             executable: directory.path().join("missing"),
             temporary: output.clone(),
             platform: "windows".into(),

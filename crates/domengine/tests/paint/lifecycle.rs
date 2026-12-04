@@ -15,7 +15,7 @@ fn policies() {
             .any(|other| Arc::ptr_eq(record, other))
     }));
     let id = test
-        .manager
+        .registry
         .inspect()
         .into_iter()
         .find(|cache| cache.name == "paint")
@@ -38,11 +38,11 @@ fn policies() {
         },
         Command::Destroy,
     ] {
-        test.manager.command(id, command).unwrap();
+        test.registry.command(id, command).unwrap();
         let current = test.check(Visual::new(extent()));
         assert_eq!(Cpu.render(&current).unwrap(), pixels);
         let cache = test
-            .manager
+            .registry
             .inspect()
             .into_iter()
             .find(|cache| cache.id == id)
@@ -65,7 +65,7 @@ fn configuration() {
     let input = Input::capture(&test.document, &Sheet::default()).unwrap();
     let layout = Layout::build(&input, Constraints::viewport(extent()), &fixtures::Text).unwrap();
     let config = config::Store::default();
-    let mut painter = Painter::configured(&test.manager, config.clone()).unwrap();
+    let mut painter = Painter::configured(&test.registry, config.clone()).unwrap();
     let original = painter.build(&layout).unwrap();
     let expected = domengine::raster(extent(), &original).unwrap();
     painter.build(&layout).unwrap();
@@ -94,13 +94,13 @@ fn configuration() {
     painter.build(&layout).unwrap();
     assert_eq!(painter.inspect().recorded, 0);
     let cache = test
-        .manager
+        .registry
         .inspect()
         .into_iter()
         .rfind(|cache| cache.name == "paint")
         .unwrap();
     assert_eq!(cache.active.entries, 1024);
-    test.manager
+    test.registry
         .command(
             cache.id,
             Command::Configure {

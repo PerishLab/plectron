@@ -86,7 +86,7 @@ pub(crate) struct Content {
     rounds: usize,
     pub(crate) effects: Option<graphics::shared::Effects>,
     pub(crate) capture: Capture,
-    pub(crate) caches: shared::cache::Manager,
+    pub(crate) caches: shared::cache::Registry,
     pub(crate) pipeline: Pipeline<Catalog>,
     pub(crate) painter: Painter,
     pub(crate) fonts: Catalog,
@@ -121,7 +121,7 @@ impl Content {
     ) -> Result<Self, Fault> {
         let (clock, animation) = threading;
         extent.area().map_err(error)?;
-        let caches = shared::cache::Manager::default();
+        let caches = shared::cache::Registry::default();
         let deferred = config
             .get("layout.demand")
             .map(bool::deserialize)

@@ -1,5 +1,5 @@
 use crate::shared::{Coverage, Fault, Geometry};
-use shared::cache::{Cache, Command, Manager, Policy, Snapshot};
+use shared::cache::{Cache, Command, Policy, Registry, Snapshot};
 use std::{sync::Arc, time::Instant};
 
 #[derive(Debug, Default, Clone, Copy)]
@@ -11,17 +11,17 @@ pub struct Report {
 }
 pub struct Rasterizer {
     cache: Cache<u64, Arc<Coverage>>,
-    manager: Manager,
+    registry: Registry,
     report: Report,
 }
 impl Default for Rasterizer {
     fn default() -> Self {
-        let manager = Manager::default();
-        let cache = manager
+        let registry = Registry::default();
+        let cache = registry
             .register("coverage", Policy::bounded(4096, 33_554_432))
             .expect("fresh coverage cache");
         Self {
-            manager,
+            registry,
             cache,
             report: Report::default(),
         }
@@ -45,7 +45,7 @@ impl Rasterizer {
     }
     pub fn inspect(&self) -> Snapshot {
         self.cache.publish();
-        self.manager
+        self.registry
             .inspect()
             .into_iter()
             .next()
@@ -55,7 +55,7 @@ impl Rasterizer {
         self.report
     }
     pub fn command(&mut self, command: Command) -> Result<(), Fault> {
-        self.manager
+        self.registry
             .command(self.cache.id(), command)
             .map_err(|error| Fault(error.to_string()))?;
         self.cache.maintain();

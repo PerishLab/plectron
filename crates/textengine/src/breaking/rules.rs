@@ -1,6 +1,6 @@
-use super::{Class, context::Context};
+use super::{Class, cursor::Cursor};
 
-impl Context<'_> {
+impl Cursor<'_> {
     pub(super) fn hyphen(&self) -> bool {
         use Class::*;
         let a = self.units[self.index - 1].property.class;

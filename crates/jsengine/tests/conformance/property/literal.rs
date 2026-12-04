@@ -1,4 +1,4 @@
-use crate::native::Bare;
+use crate::native::Host;
 use jsengine::{Content, Engine, Rejection, Value};
 
 #[test]
@@ -21,7 +21,7 @@ fn expressions() {
     ] {
         let mut engine = Engine::default();
         let value = engine
-            .execute(source, &mut Bare)
+            .execute(source, &mut Host)
             .unwrap_or_else(|failure| panic!("{}: {source}", engine.diagnostic(&failure)));
         assert_eq!(value, Value::Boolean(true), "{source}");
     }
@@ -33,7 +33,7 @@ fn descriptors() {
     let value = engine
         .execute(
             "({method() {}, get value() { return 7; }, set value(n) {}});",
-            &mut Bare,
+            &mut Host,
         )
         .unwrap();
     for name in ["method", "value"] {
@@ -50,10 +50,10 @@ fn descriptors() {
     assert!(engine.properties(&value).is_err());
     let prototype = engine.prototype(&value).unwrap();
     let method = engine
-        .execute("(function () { return this.n; });", &mut Bare)
+        .execute("(function () { return this.n; });", &mut Host)
         .unwrap();
     engine.set(&prototype, "read", method).unwrap();
-    assert_eq!(engine.execute("const o = {n: 7, read() { return super.read(); }}; const other = {n: 8, read: o.read}; other.read();", &mut Bare).unwrap(), Value::Number(8.0));
+    assert_eq!(engine.execute("const o = {n: 7, read() { return super.read(); }}; const other = {n: 8, read: o.read}; other.read();", &mut Host).unwrap(), Value::Number(8.0));
 }
 
 #[test]

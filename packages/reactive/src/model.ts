@@ -19,7 +19,7 @@ export interface Wrap {
 }
 
 export type Setup<T> = (wrap: Wrap) => T;
-export type Handler = (error: unknown, reset: () => boolean, failure: Failure) => unknown;
+export type Recover = (error: unknown, reset: () => boolean, failure: Failure) => unknown;
 export type Report = (failure: Failure) => unknown;
 export type Kind = "get" | "has" | "keys" | "iterate";
 
@@ -65,7 +65,7 @@ export interface Unit {
     dirty?: boolean;
     running?: boolean;
     value?: unknown;
-    handler?: Handler;
+    recover?: Recover;
     report?: Report;
     version?: number;
     failed?: boolean;
@@ -80,7 +80,7 @@ export interface Scheduler {
     dispose: () => void;
 }
 
-export interface Context {
+export interface State {
     active: Unit | null;
     owner: Unit;
     disposed: boolean;

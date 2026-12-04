@@ -118,7 +118,7 @@ fn respond(store: &Reader, request: &Request, stopping: bool) -> bool {
     if waiting && Instant::now() < request.deadline {
         return false;
     }
-    reply.timedout = waiting;
+    reply.expired = waiting;
     let _ = request.reply.try_send(Ok(reply));
     true
 }

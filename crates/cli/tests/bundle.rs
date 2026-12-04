@@ -31,7 +31,7 @@ fn settle(page: &mut Page, label: &str) {
     }
 }
 
-fn render(origin: &str, entry: &str, size: (usize, usize)) {
+fn render(origin: &str, entry: &str, size: (usize, usize), prepare: impl Fn(&mut Page)) {
     let root = fixtures::root();
     let compiled = plectron_cli::bundle::compile(&root, origin, entry).unwrap();
     let first = compiled.encode().unwrap();
@@ -48,6 +48,7 @@ fn render(origin: &str, entry: &str, size: (usize, usize)) {
     let mut bundled = Page::new(memory.entry(), extent).unwrap();
     bundled.load(&mut memory).unwrap();
     settle(&mut bundled, "bundled");
+    prepare(&mut bundled);
     bundled.render().unwrap();
 
     let mut services = Services::default();
@@ -56,6 +57,7 @@ fn render(origin: &str, entry: &str, size: (usize, usize)) {
     let mut dev = Page::new(memory.entry(), extent).unwrap();
     dev.load(&mut services).unwrap();
     settle(&mut dev, "dev");
+    prepare(&mut dev);
     dev.render().unwrap();
 
     assert_eq!(bundled.state(), webengine::State::Ready);
@@ -70,10 +72,17 @@ fn render(origin: &str, entry: &str, size: (usize, usize)) {
 
 #[test]
 fn cards() {
-    render("app://cards/", "cards/src/index.html", (720, 640));
+    render("app://cards/", "cards/src/index.html", (720, 640), |_| {});
 }
 
 #[test]
 fn chat() {
-    render("app://chat/", "chat/src/index.html", (1280, 800));
+    render("app://chat/", "chat/src/index.html", (1280, 800), |page| {
+        page.evaluate(
+            "{ const caret = document.getElementById('message-input').children()[1];
+             caret.style.setProperty('animation-name', 'none');
+             caret.style.setProperty('opacity', '1'); }",
+        )
+        .unwrap();
+    });
 }

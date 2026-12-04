@@ -1,4 +1,4 @@
-use shared::cache::{Command, Cost, Manager, Policy, Resource};
+use shared::cache::{Command, Cost, Policy, Registry, Resource};
 use std::sync::Arc;
 
 #[test]
@@ -15,8 +15,8 @@ fn collections() {
         second.resource(Resource::new(8));
         assert_eq!(first.total(), 2 + count * 8);
         assert_eq!(second.total(), 4 + (count + 1) * 8);
-        let manager = Manager::default();
-        let mut cache = manager
+        let registry = Registry::default();
+        let mut cache = registry
             .register("collections", Policy::bounded(2, 4096))
             .unwrap();
         assert!(cache.store(1, (), first));
@@ -39,8 +39,8 @@ fn cost(bytes: usize, resource: &Resource) -> Cost {
 #[test]
 fn retention() {
     let resource = Resource::new(8);
-    let manager = Manager::default();
-    let mut cache = manager.register("shared", Policy::bounded(4, 16)).unwrap();
+    let registry = Registry::default();
+    let mut cache = registry.register("shared", Policy::bounded(4, 16)).unwrap();
     assert!(cache.store("a", Arc::new(1), cost(4, &resource)));
     assert!(cache.store("b", Arc::new(2), cost(4, &resource)));
     assert_eq!(
@@ -63,7 +63,7 @@ fn retention() {
     assert_eq!(cache.stats().entries, 0);
     assert_eq!(cache.stats().shared, 0);
     cache.store("a", Arc::new(4), cost(0, &resource));
-    manager.command(cache.id(), Command::Destroy).unwrap();
+    registry.command(cache.id(), Command::Destroy).unwrap();
     cache.maintain();
     assert_eq!(cache.stats().resources, 0);
     assert!(!cache.store("b", Arc::new(5), cost(0, &resource)));
@@ -72,7 +72,7 @@ fn retention() {
 fn eviction() {
     let a = Resource::new(8);
     let b = Resource::new(8);
-    let mut cache = Manager::default()
+    let mut cache = Registry::default()
         .register("shared", Policy::bounded(2, 20))
         .unwrap();
     cache.store(1, 1, cost(2, &a));
@@ -94,9 +94,9 @@ fn eviction() {
 #[test]
 fn isolation() {
     let resource = Resource::new(8);
-    let manager = Manager::default();
-    let mut a = manager.register("a", Policy::bounded(2, 20)).unwrap();
-    let mut b = manager.register("b", Policy::bounded(2, 20)).unwrap();
+    let registry = Registry::default();
+    let mut a = registry.register("a", Policy::bounded(2, 20)).unwrap();
+    let mut b = registry.register("b", Policy::bounded(2, 20)).unwrap();
     a.store(1, (), cost(1, &resource));
     b.store(1, (), cost(1, &resource));
     a.clear();
@@ -107,7 +107,7 @@ fn isolation() {
 }
 #[test]
 fn overflow() {
-    let mut cache = Manager::default()
+    let mut cache = Registry::default()
         .register("overflow", Policy::bounded(2, usize::MAX))
         .unwrap();
     let mut sum = Cost::new(usize::MAX);
@@ -122,9 +122,9 @@ fn overflow() {
 
 #[test]
 fn diagnostics() {
-    let manager = Manager::default();
+    let registry = Registry::default();
     let resource = Resource::new(12);
-    let mut cache = manager
+    let mut cache = registry
         .register("admission", Policy::bounded(2, 8))
         .unwrap();
     assert!(cache.insert(1, "old", 4));
@@ -151,7 +151,7 @@ fn diagnostics() {
     cache.close();
     assert!(!cache.insert(4, "closed", 0));
     cache.publish();
-    let snapshot = &manager.inspect()[0];
+    let snapshot = &registry.inspect()[0];
     assert_eq!(snapshot.stats, cache.stats());
     assert_eq!(snapshot.stats.bytes, 0);
     assert_eq!(snapshot.stats.largest, 14);

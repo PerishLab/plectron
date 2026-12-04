@@ -5,7 +5,7 @@ fn span(start: i32, end: i32) -> Span {
 }
 
 #[test]
-fn exactcoverage() {
+fn intersection() {
     let coverage = Coverage::observe(
         span(100, 300),
         &[span(20, 80), span(80, 180), span(180, 380)],
@@ -29,7 +29,7 @@ fn partialcoverage() {
 }
 
 #[test]
-fn emptycoverage() {
+fn emptiness() {
     assert_eq!(Coverage::observe(span(0, 100), &[]).unwrap(), None);
 }
 
@@ -40,7 +40,7 @@ fn monotonicflow() {
 }
 
 #[test]
-fn saturatedwindow() {
+fn saturation() {
     let viewport = span(100, 300);
     let items = [span(0, 80), span(80, 180), span(180, 280), span(280, 380)];
     assert_eq!(

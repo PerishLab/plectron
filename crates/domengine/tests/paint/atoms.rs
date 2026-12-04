@@ -69,7 +69,7 @@ fn rebinding() {
             .unwrap();
         assert_eq!([picture.rect.width, picture.rect.height], size);
         assert_eq!(
-            layout.hit(picture.rect.x + 1, picture.rect.y + 1),
+            layout.target(picture.rect.x + 1, picture.rect.y + 1),
             Some(node)
         );
         let image = pixels(&layout, &mut painter);
@@ -100,7 +100,7 @@ fn rebinding() {
         .find(|fragment| matches!(fragment.content, Content::Image { .. }))
         .unwrap();
     assert_eq!(
-        changed.hit(picture.rect.x + 1, picture.rect.y + 1),
+        changed.target(picture.rect.x + 1, picture.rect.y + 1),
         Some(new)
     );
     drop(document);

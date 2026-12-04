@@ -2,7 +2,7 @@ use super::Measure;
 use crate::layout::input::{Entry, Key};
 use crate::{Available, Constraints, Fault, Shaper};
 use serde::{Deserialize, Serialize};
-use shared::cache::{Cache, Manager, Policy};
+use shared::cache::{Cache, Policy, Registry};
 use std::sync::Arc;
 
 const POLICY: Policy = Policy {
@@ -34,9 +34,9 @@ pub(in crate::layout) struct Intrinsic {
 }
 
 impl Intrinsic {
-    pub fn new(manager: &Manager, config: config::Store) -> Result<Self, shared::cache::Fault> {
+    pub fn new(registry: &Registry, config: config::Store) -> Result<Self, shared::cache::Fault> {
         Ok(Self {
-            cache: manager.register("intrinsic", POLICY)?,
+            cache: registry.register("intrinsic", POLICY)?,
             config,
             policy: None,
             report: Report::default(),

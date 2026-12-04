@@ -1,4 +1,4 @@
-use super::{Context, Expression, Kind, Parser, Rejection, reserved};
+use super::{Environment, Expression, Kind, Parser, Rejection, reserved};
 use crate::syntax::Item;
 
 impl Parser {
@@ -102,7 +102,7 @@ impl Parser {
     fn construction(&mut self) -> Result<Expression, Rejection> {
         if self.eat(".") {
             self.expect("target")?;
-            if self.context == Context::Script {
+            if self.environment == Environment::Script {
                 return Err(self.fault("new.target requires a function context"));
             }
             return Ok(Expression::Target);
@@ -165,7 +165,9 @@ impl Parser {
             "false" => Ok(Expression::Boolean(false)),
             "null" => Ok(Expression::Null),
             "this" => Ok(Expression::This),
-            "function" => self.function(Context::Function).map(Expression::Function),
+            "function" => self
+                .function(Environment::Function)
+                .map(Expression::Function),
             "async" => {
                 if self.tokens.previous().map(|token| token.location.line)
                     != Some(self.tokens.peek().location.line)
@@ -173,20 +175,20 @@ impl Parser {
                     return Err(self.fault("async function requires the same line"));
                 }
                 self.expect("function")?;
-                let previous = (self.context, self.asynchronous);
-                self.context = Context::Function;
+                let previous = (self.environment, self.asynchronous);
+                self.environment = Environment::Function;
                 self.asynchronous = false;
-                let params = self.parameters()?;
+                let parameters = self.parameters()?;
                 self.asynchronous = true;
                 let body = self.activation(false)?;
-                self.context = previous.0;
+                self.environment = previous.0;
                 self.asynchronous = previous.1;
-                let mut function = super::function::finish(params, body)?;
+                let mut function = super::function::finish(parameters, body)?;
                 function.asynchronous = true;
                 Ok(Expression::Function(function))
             }
             "super" => self.superclass(),
-            "arguments" if self.context == Context::Field => {
+            "arguments" if self.environment == Environment::Field => {
                 Err(self.fault("arguments is forbidden in a field initializer"))
             }
             "class" => self.class().map(Expression::Class),

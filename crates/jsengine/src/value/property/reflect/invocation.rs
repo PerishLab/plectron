@@ -24,7 +24,7 @@ impl Engine {
         )
     }
 
-    pub(super) fn reflectconstruct(
+    pub(super) fn reflecting(
         &mut self,
         target: &Value,
         args: &[Value],
@@ -35,7 +35,7 @@ impl Engine {
         self.construction(&constructor)?;
         let list = args.get(1).cloned().unwrap_or(Value::Undefined);
         let values = self.reflectargs(&list, host)?;
-        self.buildtarget(target.clone(), constructor, values, host)
+        self.instantiate(target.clone(), constructor, values, host)
     }
 
     pub(crate) fn reflectargs(

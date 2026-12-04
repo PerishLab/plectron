@@ -14,7 +14,7 @@ pub(super) struct Target {
     pub height: u16,
     pub native: bool,
 }
-pub(super) struct Present {
+pub(super) struct Presentation {
     connection: Rc<Connection>,
     window: Window,
     gc: Gcontext,
@@ -23,7 +23,7 @@ pub(super) struct Present {
     shm: Option<Segment>,
     pub(super) native: bool,
 }
-impl Present {
+impl Presentation {
     pub fn new(connection: Rc<Connection>, target: Target) -> Result<Self, Error> {
         let mut present = Self {
             connection,
@@ -192,7 +192,7 @@ impl Present {
         }
     }
 }
-impl Drop for Present {
+impl Drop for Presentation {
     fn drop(&mut self) {
         self.release();
     }

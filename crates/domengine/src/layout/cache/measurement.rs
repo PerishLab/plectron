@@ -2,7 +2,7 @@ use super::super::input::Entry;
 use super::super::measure::Measured;
 use crate::Node;
 use serde::Deserialize;
-use shared::cache::{Cache, Manager, Policy};
+use shared::cache::{Cache, Policy, Registry};
 use std::sync::Arc;
 
 const POLICY: Policy = Policy {
@@ -19,9 +19,9 @@ pub(in crate::layout) struct Estimates {
 }
 
 impl Estimates {
-    pub fn new(manager: &Manager, config: config::Store) -> Result<Self, shared::cache::Fault> {
+    pub fn new(registry: &Registry, config: config::Store) -> Result<Self, shared::cache::Fault> {
         Ok(Self {
-            cache: manager.register("estimates", POLICY)?,
+            cache: registry.register("estimates", POLICY)?,
             config,
             policy: None,
         })

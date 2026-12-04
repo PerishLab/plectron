@@ -1,8 +1,8 @@
 use jsengine::{Access, Addons, Engine, Failure, Invocation, Rejection, Value};
 
-struct Bare;
+struct Host;
 
-impl Addons for Bare {
+impl Addons for Host {
     fn call(&mut self, _: &mut Engine, _: usize, _: Invocation) -> Result<Value, Failure> {
         panic!("text intrinsics must not dispatch to addons")
     }
@@ -11,7 +11,7 @@ impl Addons for Bare {
 fn evaluate(source: &str) -> Value {
     let mut engine = Engine::default();
     engine
-        .execute(source, &mut Bare)
+        .execute(source, &mut Host)
         .unwrap_or_else(|failure| panic!("{}: {source}", engine.diagnostic(&failure)))
 }
 
@@ -108,11 +108,11 @@ fn escapes() {
         let source = format!("effects = 1; {literal};");
         assert!(matches!(Engine::check(&source), Err(Rejection::Syntax(_))));
         let mut engine = Engine::default();
-        engine.execute("let effects = 0;", &mut Bare).unwrap();
-        let error = engine.execute(&source, &mut Bare).unwrap_err();
+        engine.execute("let effects = 0;", &mut Host).unwrap();
+        let error = engine.execute(&source, &mut Host).unwrap_err();
         assert!(engine.diagnostic(&error).0.contains("SyntaxError"));
         assert_eq!(
-            engine.execute("effects;", &mut Bare).unwrap(),
+            engine.execute("effects;", &mut Host).unwrap(),
             Value::Number(0.0)
         );
     }
@@ -145,7 +145,7 @@ fn authority() {
                 receiver: text.clone(),
                 arguments: vec![Value::Number(1.0), Value::Number(2.0)],
             },
-            &mut Bare,
+            &mut Host,
         )
         .unwrap();
     assert_eq!(result, Value::Text("😀".into()));
@@ -158,11 +158,11 @@ fn authority() {
         key: "length".into(),
     };
     assert!(matches!(
-        engine.read(&access, &mut Bare),
+        engine.read(&access, &mut Host),
         Err(Failure::Fault(_))
     ));
     assert!(matches!(
-        Engine::default().call(method, vec![], &mut Bare),
+        Engine::default().call(method, vec![], &mut Host),
         Err(Failure::Fault(_))
     ));
 }
@@ -171,16 +171,16 @@ fn authority() {
 fn termination() {
     for method in ["at", "slice", "codePointAt"] {
         let mut engine = Engine::default();
-        engine.execute("let effects = 0;", &mut Bare).unwrap();
+        engine.execute("let effects = 0;", &mut Host).unwrap();
         let source = format!(
             "try {{ '😀'.{method}({{}}); }} catch {{ effects = 1; }} finally {{ effects = 2; }}"
         );
         assert!(matches!(
-            engine.execute(&source, &mut Bare),
+            engine.execute(&source, &mut Host),
             Err(Failure::Fault(_))
         ));
         assert_eq!(
-            engine.execute("effects;", &mut Bare).unwrap(),
+            engine.execute("effects;", &mut Host).unwrap(),
             Value::Number(0.0)
         );
     }

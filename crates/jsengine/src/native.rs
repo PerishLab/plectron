@@ -1,4 +1,4 @@
-use crate::value::{Call, Construct, Object};
+use crate::value::{Call, Construct, Record};
 use crate::{Engine, Fault, Handle, Property, Value};
 use std::collections::BTreeMap;
 
@@ -37,7 +37,7 @@ impl Engine {
     }
 
     pub(crate) fn function(&mut self, call: Call) -> Value {
-        let mut object = Object::new(BTreeMap::new());
+        let mut object = Record::new(BTreeMap::new());
         object.call = Some(call);
         object.prototype = Some(self.roots.function);
         self.allocate(object)
@@ -68,7 +68,7 @@ impl Engine {
         function
     }
 
-    pub(crate) fn allocate(&mut self, object: Object) -> Value {
+    pub(crate) fn allocate(&mut self, object: Record) -> Value {
         self.activity.objects = self.activity.objects.saturating_add(1);
         let slot = if let Some(slot) = self.vacant.pop() {
             self.epochs[slot] = self.epochs[slot]
@@ -92,7 +92,7 @@ impl Engine {
     }
 
     pub(crate) fn ordinary(&mut self, fields: BTreeMap<String, Value>) -> Value {
-        let mut object = Object::new(fields);
+        let mut object = Record::new(fields);
         object.prototype = Some(self.roots.object);
         self.allocate(object)
     }

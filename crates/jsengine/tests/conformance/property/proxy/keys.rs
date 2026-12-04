@@ -16,7 +16,7 @@ fn keys() {
 }
 
 #[test]
-fn keyrules() {
+fn invariants() {
     for handler in [
         "({ownKeys() { return ['x', 'x']; }})",
         "({ownKeys() { return [1]; }})",
@@ -31,7 +31,7 @@ fn keyrules() {
 }
 
 #[test]
-fn keyforward() {
+fn forwarding() {
     let (mut engine, _, _) = setup("({x: 1})", "({})");
     check(
         &mut engine,
@@ -40,7 +40,7 @@ fn keyforward() {
 }
 
 #[test]
-fn keyfixed() {
+fn nonconfigurable() {
     let (mut engine, target, _) = setup("({x: 1})", "({ownKeys() { return []; }})");
     engine
         .configure(

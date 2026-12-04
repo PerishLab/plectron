@@ -21,7 +21,7 @@ const SHOW: isize = 0x8000_0000;
 const LIMIT: usize = 65_536;
 
 type Handle = *mut c_void;
-type Context = unsafe extern "system" fn(HWND) -> Handle;
+type Acquire = unsafe extern "system" fn(HWND) -> Handle;
 type Release = unsafe extern "system" fn(HWND, Handle) -> i32;
 type Query = unsafe extern "system" fn(Handle, u32, *mut c_void, u32) -> i32;
 type Place = unsafe extern "system" fn(Handle, *const Form) -> i32;
@@ -46,7 +46,7 @@ pub(super) struct Window {
 }
 
 struct Api {
-    context: Context,
+    context: Acquire,
     release: Release,
     query: Query,
     place: Place,

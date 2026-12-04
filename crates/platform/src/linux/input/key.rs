@@ -12,20 +12,20 @@ const META: u16 = 1 << 6;
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub(super) struct Keymap {
-    first: u8,
+    minimum: u8,
     width: usize,
     keysyms: Vec<u32>,
 }
 impl Keymap {
-    pub(super) fn new(first: u8, width: u8, keysyms: Vec<u32>) -> Self {
+    pub(super) fn new(minimum: u8, width: u8, keysyms: Vec<u32>) -> Self {
         Self {
-            first,
+            minimum,
             width: usize::from(width),
             keysyms,
         }
     }
     fn column(&self, keycode: u8, column: usize) -> u32 {
-        let Some(row) = keycode.checked_sub(self.first) else {
+        let Some(row) = keycode.checked_sub(self.minimum) else {
             return 0;
         };
         if column >= self.width {
@@ -105,22 +105,22 @@ impl Keys {
         if state & (CONTROL | ALT) != 0 {
             return self.refocus().into_iter().chain(key).collect();
         }
-        let keysym = self.map.symbol(keycode, state);
+        let symbol = self.map.symbol(keycode, state);
         let outcome = self
             .compose
             .as_mut()
-            .map_or(Outcome::Pass, |compose| compose.feed(keysym));
+            .map_or(Outcome::Pass, |compose| compose.feed(symbol));
         match (self.session.take(), outcome) {
             (None, Outcome::Hold) => {
                 self.serial += 1;
                 let session = Session {
                     id: Id(self.serial),
-                    text: glyph(keysym),
+                    text: glyph(symbol),
                 };
                 key.into_iter().chain([self.mark(session)]).collect()
             }
             (Some(mut session), Outcome::Hold) => {
-                session.text.push_str(&glyph(keysym));
+                session.text.push_str(&glyph(symbol));
                 vec![self.mark(session)]
             }
             (Some(session), Outcome::Text(text)) => {
@@ -136,7 +136,7 @@ impl Keys {
                 self.session = session;
                 let value = match outcome {
                     Outcome::Text(value) => Some(value),
-                    _ => text(keysym),
+                    _ => text(symbol),
                 };
                 let value = value.map(|value| Event::Input(Keyboard::Text(value)));
                 key.into_iter().chain(value).collect()
@@ -167,20 +167,20 @@ fn modifiers(state: u16) -> Modifiers {
         meta: state & META != 0,
     }
 }
-fn letter(keysym: u32) -> bool {
-    (0x61..=0x7a).contains(&keysym) || (0xe0..=0xfe).contains(&keysym) && keysym != 0xf7
+fn letter(symbol: u32) -> bool {
+    (0x61..=0x7a).contains(&symbol) || (0xe0..=0xfe).contains(&symbol) && symbol != 0xf7
 }
-fn upper(keysym: u32) -> u32 {
-    if letter(keysym) {
-        keysym - 0x20
+fn upper(symbol: u32) -> u32 {
+    if letter(symbol) {
+        symbol - 0x20
     } else {
-        keysym
+        symbol
     }
 }
-fn code(keysym: u32) -> Option<String> {
-    Some(match keysym {
-        0x61..=0x7a => format!("Key{}", char::from_u32(keysym - 0x20)?),
-        0x41..=0x5a => format!("Key{}", char::from_u32(keysym)?),
+fn code(symbol: u32) -> Option<String> {
+    Some(match symbol {
+        0x61..=0x7a => format!("Key{}", char::from_u32(symbol - 0x20)?),
+        0x41..=0x5a => format!("Key{}", char::from_u32(symbol)?),
         0xff08 => "Backspace".into(),
         0xff09 | 0xfe20 => "Tab".into(),
         0xff0d | 0xff8d => "Enter".into(),

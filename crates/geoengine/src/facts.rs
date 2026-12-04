@@ -220,7 +220,7 @@ impl Facts {
     }
 
     pub fn children(&self, slot: usize) -> impl Iterator<Item = usize> + '_ {
-        self.childslots(slot).iter().copied()
+        self.indices(slot).iter().copied()
     }
 
     pub fn roots(&self) -> impl Iterator<Item = &Entity> {
@@ -237,7 +237,7 @@ impl Facts {
         &self.postorder
     }
 
-    pub(crate) fn childslots(&self, slot: usize) -> &[usize] {
+    pub(crate) fn indices(&self, slot: usize) -> &[usize] {
         let entity = self.entities[slot];
         &self.flows[entity.flow()]
     }

@@ -9,8 +9,8 @@ pub(crate) use change::Change;
 pub(crate) use control::{Action, Bookmark, Edge, Policy};
 use domengine::{Extent, Layout, Node};
 use graphics::shared::{Frame, Scene, Visual};
-pub use presentation::Hit;
 use presentation::Presentation;
+pub use presentation::Target;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 pub use visual::Disposition;
@@ -265,7 +265,7 @@ impl Display {
     }
     pub(crate) fn pick(&self, x: usize, y: usize) -> Option<Node> {
         if let Some(view) = &self.presentation.visible {
-            return view.hit(x, y);
+            return view.locate(x, y);
         }
         self.presentation
             .pending

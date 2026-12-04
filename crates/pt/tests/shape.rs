@@ -5,7 +5,7 @@ fn fields() {
     assert_eq!(artifact.shape.refs["action"], "button");
     assert_eq!(artifact.shape.refs["value"], "text");
     assert_eq!(
-        artifact.shape.handlers.iter().collect::<Vec<_>>(),
+        artifact.shape.callbacks.iter().collect::<Vec<_>>(),
         ["activate"]
     );
     assert!(artifact.shape.text);
@@ -21,7 +21,7 @@ fn absence() {
     let artifact =
         pt::compile("<template tag=\"div\"><span ref=\"body\"></span></template>").unwrap();
     assert!(!artifact.shape.text);
-    assert!(artifact.shape.handlers.is_empty());
+    assert!(artifact.shape.callbacks.is_empty());
     let declaration = artifact.shape.declaration();
     assert!(!declaration.contains("listen"));
     assert!(!declaration.contains("createTextNode"));

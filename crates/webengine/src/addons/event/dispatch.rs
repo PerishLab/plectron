@@ -1,6 +1,6 @@
 use super::{
     Data, Web,
-    object::{self, Context},
+    object::{self, Dispatch},
     record::{Delivery, Outcome, Phase},
 };
 use crate::{Fault, error};
@@ -67,7 +67,7 @@ fn visit(
         let result = object::context(
             engine,
             web,
-            Context {
+            Dispatch {
                 node,
                 phase,
                 lease,

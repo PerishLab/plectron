@@ -18,7 +18,7 @@ pub fn pipeline(device: &Device) -> Result<(Pipelines, crate::metal::Setup), Fau
     let library = device
         .newLibraryWithSource_options_error(&NSString::from_str(resource::shader()?), None)
         .map_err(error)?;
-    let librarytime = start.elapsed();
+    let compilation = start.elapsed();
     let start = std::time::Instant::now();
     let pipelines = Pipelines {
         coverage: create((device, &library), "fragmentCoverage", true)?,
@@ -32,7 +32,7 @@ pub fn pipeline(device: &Device) -> Result<(Pipelines, crate::metal::Setup), Fau
         pipelines,
         crate::metal::Setup {
             driver: Default::default(),
-            library: librarytime,
+            library: compilation,
             states: start.elapsed(),
         },
     ))

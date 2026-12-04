@@ -27,13 +27,13 @@ fn passage() {
     assert_eq!(image.pixels.len(), 24_000);
 }
 
-struct Invalid {
+struct Surrogate {
     source: Source,
     path: &'static str,
     bytes: Vec<u8>,
 }
 
-impl Provider for Invalid {
+impl Provider for Surrogate {
     fn request(&mut self, request: &webengine::resource::Request) -> Result<Response, Fault> {
         if matches!(request.kind, webengine::resource::Kind::Font) {
             let name = request.url.path().rsplit('/').next().unwrap();
@@ -75,7 +75,7 @@ fn decoding() {
         )
         .unwrap();
         let failure = page
-            .load(&mut Invalid {
+            .load(&mut Surrogate {
                 source: source(),
                 path,
                 bytes,

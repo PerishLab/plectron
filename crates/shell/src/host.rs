@@ -6,7 +6,7 @@ use crate::memory::Memory;
 pub use crate::options::Options;
 use platform::shared::{Backend, Button, Event, Extent, Phase, Point, Signal, Unit, Window};
 use std::sync::Arc;
-use webengine::{Action, Fault, Hit, State, Worker};
+use webengine::{Action, Fault, State, Target, Worker};
 
 pub struct Runner<B> {
     backend: B,
@@ -15,8 +15,8 @@ pub struct Runner<B> {
     worker: Worker,
     broker: Broker,
     pointer: Option<(usize, usize)>,
-    hovered: Option<Hit>,
-    pressed: Option<Hit>,
+    hovered: Option<Target>,
+    pressed: Option<Target>,
     closed: bool,
 }
 
@@ -198,7 +198,7 @@ impl<B: Backend<Fault>> Runner<B> {
                 self.hover()
             }
             Phase::Down(Button::Primary) => {
-                self.pressed = point.map(|(x, y)| self.worker.hit(x, y));
+                self.pressed = point.map(|(x, y)| self.worker.locate(x, y));
                 Ok(())
             }
             Phase::Up(Button::Primary) => {
@@ -208,7 +208,7 @@ impl<B: Backend<Fault>> Runner<B> {
                 let Some((x, y)) = point else {
                     return Ok(());
                 };
-                let target = self.worker.hit(x, y);
+                let target = self.worker.locate(x, y);
                 if self.worker.state() == State::Ready && previous.target() == target.target() {
                     let _ = self.worker.submit(Action::Dispatch(target))?;
                 }
@@ -225,9 +225,9 @@ impl<B: Backend<Fault>> Runner<B> {
         if self.worker.state() != State::Ready || self.worker.presented().is_none() {
             return Ok(());
         }
-        let next = self.pointer.map(|(x, y)| self.worker.hit(x, y));
-        let same =
-            self.hovered.as_ref().and_then(Hit::target) == next.as_ref().and_then(Hit::target);
+        let next = self.pointer.map(|(x, y)| self.worker.locate(x, y));
+        let same = self.hovered.as_ref().and_then(Target::target)
+            == next.as_ref().and_then(Target::target);
         if !same {
             let _ = self.worker.submit(Action::Transition {
                 from: self.hovered.clone(),

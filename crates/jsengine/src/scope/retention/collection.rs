@@ -43,7 +43,7 @@ impl Engine {
         host.sweep(&dead, &|binding| reachable.natives.contains(&binding));
         self.promises.prune(&dead, &reachable.resolvers);
         for handle in &dead {
-            self.objects[handle.slot] = crate::value::Object::new(Default::default());
+            self.objects[handle.slot] = crate::value::Record::new(Default::default());
             self.live[handle.slot] = false;
             self.vacant.push(handle.slot);
         }

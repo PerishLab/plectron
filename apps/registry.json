@@ -593,12 +593,12 @@
       "consumers": [
         {
           "role": "representative",
-          "path": "crates/lib/tests/conformance/applications/todo.rs",
+          "path": "crates/lib/tests/conformance/applications/tasks.rs",
           "reference": "apps/todo/src/start.ts"
         },
         {
           "role": "conformance",
-          "path": "crates/lib/tests/conformance/applications/todo.rs",
+          "path": "crates/lib/tests/conformance/applications/tasks.rs",
           "reference": "apps/todo/src/start.ts"
         }
       ],

@@ -21,13 +21,13 @@ pub struct Heap {
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
 pub struct Cpu {
-    pub ptr: usize,
+    pub address: usize,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
 pub struct Gpu {
-    pub ptr: u64,
+    pub address: u64,
 }
 
 #[repr(C)]
@@ -87,7 +87,7 @@ pub struct Range {
 #[derive(Clone, Copy)]
 pub struct Transition {
     pub resource: *mut c_void,
-    pub subresource: u32,
+    pub index: u32,
     pub before: u32,
     pub after: u32,
 }

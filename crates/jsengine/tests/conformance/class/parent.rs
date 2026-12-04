@@ -1,5 +1,5 @@
 use super::evaluate;
-use crate::native::Bare;
+use crate::native::Host;
 use jsengine::{Engine, Invocation, Value};
 
 #[test]
@@ -35,7 +35,7 @@ fn writes() {
 #[test]
 fn receivers() {
     let mut engine = Engine::default();
-    let method = engine.execute("class A { read() { return this; } } class B extends A { read() { return super.read(); } write() { super.value = 7; } } B.prototype.read;", &mut Bare).unwrap();
+    let method = engine.execute("class A { read() { return this; } } class B extends A { read() { return super.read(); } write() { super.value = 7; } } B.prototype.read;", &mut Host).unwrap();
     assert_eq!(
         engine
             .invoke(
@@ -44,19 +44,19 @@ fn receivers() {
                     receiver: Value::Number(9.0),
                     arguments: Vec::new()
                 },
-                &mut Bare
+                &mut Host
             )
             .unwrap(),
         Value::Number(9.0)
     );
-    let base = engine.execute("A.prototype;", &mut Bare).unwrap();
+    let base = engine.execute("A.prototype;", &mut Host).unwrap();
     engine.set(&base, "value", Value::Number(1.0)).unwrap();
     engine.freeze(&base).unwrap();
     assert_eq!(
         engine
             .execute(
                 "try { new B().write(); } catch (e) { e.constructor === TypeError; }",
-                &mut Bare
+                &mut Host
             )
             .unwrap(),
         Value::Boolean(true)
@@ -64,7 +64,7 @@ fn receivers() {
     let method = engine
         .execute(
             "class P {} class Q extends P { write() { super.value = 7; } } Q.prototype.write;",
-            &mut Bare,
+            &mut Host,
         )
         .unwrap();
     let receiver = engine.object(Default::default()).unwrap();
@@ -76,7 +76,7 @@ fn receivers() {
                 receiver,
                 arguments: Vec::new(),
             },
-            &mut Bare,
+            &mut Host,
         )
         .unwrap_err();
     assert!(engine.diagnostic(&failure).0.contains("TypeError"));

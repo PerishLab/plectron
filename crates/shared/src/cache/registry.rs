@@ -5,11 +5,11 @@ use std::hash::Hash;
 use std::sync::{Arc, Mutex};
 
 #[derive(Clone, Default)]
-pub struct Manager {
-    registry: Arc<Mutex<Registry>>,
+pub struct Registry {
+    state: Arc<Mutex<State>>,
 }
 #[derive(Default)]
-struct Registry {
+struct State {
     sequence: u64,
     entries: BTreeMap<u64, Record>,
 }
@@ -17,22 +17,22 @@ struct Record {
     snapshot: Snapshot,
     clear: bool,
 }
-impl Manager {
+impl Registry {
     pub fn register<K: Eq + Hash, V>(
         &self,
         name: &str,
         policy: Policy,
     ) -> Result<Cache<K, V>, Fault> {
-        let mut registry = self.registry.lock().expect("cache registry poisoned");
-        if name.is_empty() || name.len() > 64 || registry.entries.len() >= 64 {
+        let mut state = self.state.lock().expect("cache registry poisoned");
+        if name.is_empty() || name.len() > 64 || state.entries.len() >= 64 {
             return Err(Fault("cache registration budget exhausted"));
         }
-        let id = registry
+        let id = state
             .sequence
             .checked_add(1)
             .ok_or(Fault("cache ids exhausted"))?;
-        registry.sequence = id;
-        registry.entries.insert(
+        state.sequence = id;
+        state.entries.insert(
             id,
             Record {
                 snapshot: Snapshot {
@@ -53,11 +53,8 @@ impl Manager {
     }
 
     pub fn command(&self, id: u64, command: Command) -> Result<u64, Fault> {
-        let mut registry = self.registry.lock().expect("cache registry poisoned");
-        let record = registry
-            .entries
-            .get_mut(&id)
-            .ok_or(Fault("unknown cache"))?;
+        let mut state = self.state.lock().expect("cache registry poisoned");
+        let record = state.entries.get_mut(&id).ok_or(Fault("unknown cache"))?;
         let snapshot = &mut record.snapshot;
         if snapshot.closing {
             return Err(Fault("cache is closing"));
@@ -76,7 +73,7 @@ impl Manager {
     }
 
     pub fn inspect(&self) -> Vec<Snapshot> {
-        self.registry
+        self.state
             .lock()
             .expect("cache registry poisoned")
             .entries
@@ -86,8 +83,8 @@ impl Manager {
     }
 
     pub(super) fn pending(&self, id: u64) -> (Snapshot, bool) {
-        let mut registry = self.registry.lock().expect("cache registry poisoned");
-        let record = registry
+        let mut state = self.state.lock().expect("cache registry poisoned");
+        let record = state
             .entries
             .get_mut(&id)
             .expect("owned cache registration");
@@ -95,8 +92,8 @@ impl Manager {
     }
 
     pub(super) fn publish(&self, id: u64, progress: Progress) {
-        let mut registry = self.registry.lock().expect("cache registry poisoned");
-        let record = registry
+        let mut state = self.state.lock().expect("cache registry poisoned");
+        let record = state
             .entries
             .get_mut(&id)
             .expect("owned cache registration");
@@ -107,7 +104,7 @@ impl Manager {
     }
 
     pub(super) fn unregister(&self, id: u64) {
-        self.registry
+        self.state
             .lock()
             .expect("cache registry poisoned")
             .entries

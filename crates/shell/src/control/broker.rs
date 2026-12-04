@@ -1,4 +1,4 @@
-use super::addon::{Addon, Context, Notice, Outcome, Request, Surface};
+use super::extension::{Access, Addon, Notice, Outcome, Request, Surface};
 use super::receipt::{Admission, CAPACITY, Ledger, Receipt};
 use super::wire::{Inbound, Reply, decode, encode};
 use std::collections::{BTreeSet, VecDeque};
@@ -31,8 +31,8 @@ impl Broker {
         }
     }
 
-    pub fn register(&mut self, addon: Box<dyn Addon>) -> Result<(), Fault> {
-        let name = addon.namespace();
+    pub fn register(&mut self, extension: Box<dyn Addon>) -> Result<(), Fault> {
+        let name = extension.namespace();
         if name.is_empty() || name.chars().any(char::is_control) {
             return Err(Fault("addon namespace is invalid".into()));
         }
@@ -43,7 +43,7 @@ impl Broker {
         {
             return Err(Fault(format!("duplicate addon namespace: {name}")));
         }
-        self.addons.push(addon);
+        self.addons.push(extension);
         Ok(())
     }
 
@@ -104,9 +104,9 @@ impl Broker {
         }
         self.active = true;
         let mut notices = Vec::new();
-        for addon in &mut self.addons {
-            let mut context = Context::new(surface);
-            notices.extend(addon.poll(&mut context));
+        for extension in &mut self.addons {
+            let mut context = Access::new(surface);
+            notices.extend(extension.poll(&mut context));
         }
         self.active = false;
         for notice in notices {
@@ -138,7 +138,7 @@ impl Broker {
             return self.emit(existing, (false, true));
         };
         self.active = true;
-        let mut context = Context::new(surface);
+        let mut context = Access::new(surface);
         let outcome = self.addons[index].cancel(id, &mut context);
         self.active = false;
         let receipt = match outcome {
@@ -168,7 +168,7 @@ impl Broker {
             Admission::Execute(_) => {
                 let _ = self.ledger.start(id);
                 self.active = true;
-                let mut context = Context::new(surface);
+                let mut context = Access::new(surface);
                 let outcome = self.addons[index].execute(request, &mut context);
                 self.active = false;
                 let receipt = self
@@ -209,7 +209,9 @@ impl Broker {
     }
 
     fn owner(&self, target: &str) -> Option<usize> {
-        self.addons.iter().position(|addon| addon.allows(target))
+        self.addons
+            .iter()
+            .position(|extension| extension.allows(target))
     }
 
     fn emit(&mut self, receipt: Receipt, flags: (bool, bool)) -> Receipt {

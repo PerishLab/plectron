@@ -1,7 +1,7 @@
 use crate::contract::{Event, Fault};
 use crate::resource::{Loader, Services};
 use std::ops::Deref;
-use webengine::{Action, Display, Hit, Page, Snapshot, State, Worker};
+use webengine::{Action, Display, Page, Snapshot, State, Target, Worker};
 
 pub enum Evaluation {
     Value(String),
@@ -89,13 +89,13 @@ impl Instance {
             Self::Thread(worker) => worker.submit(Action::Collect).map(Evaluation::Queued),
         }
     }
-    pub fn dispatch(&mut self, hit: &Hit) -> Result<(), Fault> {
+    pub fn dispatch(&mut self, hit: &Target) -> Result<(), Fault> {
         match self {
             Self::Local(page) => page.dispatch(hit),
             Self::Thread(worker) => worker.submit(Action::Dispatch(hit.clone())).map(|_| ()),
         }
     }
-    pub fn transition(&mut self, from: Option<&Hit>, to: Option<&Hit>) -> Result<(), Fault> {
+    pub fn transition(&mut self, from: Option<&Target>, to: Option<&Target>) -> Result<(), Fault> {
         match self {
             Self::Local(page) => page.transition(from, to),
             Self::Thread(worker) => worker

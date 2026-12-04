@@ -4,14 +4,14 @@ use crate::Rejection;
 use grammar::Stream;
 
 mod class;
-mod context;
-use context::Context;
+mod environment;
+use environment::Environment;
 mod arrow;
 mod expression;
 mod function;
-mod handler;
 mod iteration;
 mod object;
+mod protection;
 mod statement;
 
 pub(crate) fn program(
@@ -24,7 +24,7 @@ pub(crate) fn program(
         functions: 0,
         asynchronous: false,
         loops: 0,
-        context: Context::Script,
+        environment: Environment::Script,
         source: origin.cloned(),
     };
     let mut body = Vec::new();
@@ -42,7 +42,7 @@ struct Parser {
     functions: usize,
     asynchronous: bool,
     loops: usize,
-    context: Context,
+    environment: Environment,
 }
 
 impl Parser {
@@ -163,8 +163,8 @@ fn reserved(name: &str) -> bool {
     )
 }
 
-fn validate(body: &[Statement], params: &[String]) -> Result<(), Rejection> {
-    let mut names: std::collections::BTreeSet<_> = params.iter().collect();
+fn validate(body: &[Statement], parameters: &[String]) -> Result<(), Rejection> {
+    let mut names: std::collections::BTreeSet<_> = parameters.iter().collect();
     for statement in body {
         match statement.plain() {
             Statement::Declare { name, .. } if !names.insert(name) => {

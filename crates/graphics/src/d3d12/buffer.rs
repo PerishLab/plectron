@@ -1,4 +1,4 @@
-use crate::d3d12::ffi::{Com, check, constants, tables, types};
+use crate::d3d12::ffi::{Com, check, constants, descriptors, tables};
 use crate::shared::{Fault, Geometry, Rect};
 
 pub(crate) type Entry<'a> = (&'a Geometry, u32);
@@ -119,7 +119,7 @@ impl Arena {
         let resource = crate::d3d12::memory::Allocator(&self.device)
             .buffer(capacity, (constants::UPLOAD, constants::GENERIC))?;
         let mut ptr = std::ptr::null_mut();
-        let empty = types::Range { begin: 0, end: 0 };
+        let empty = descriptors::Range { begin: 0, end: 0 };
         // SAFETY: resource is a newly created UPLOAD buffer; empty read range denotes write-only CPU access.
         let hr = unsafe {
             let table = resource.vtable::<tables::Resource>();
@@ -175,12 +175,12 @@ pub(crate) fn stage(
     let (bytes, state) = data;
     let size = bytes.len().max(4);
     let (resource, allocated) = crate::d3d12::memory::Allocator(device)
-        .bufferinfo(size, (constants::DEFAULT, constants::COPYDEST))?;
+        .reserve(size, (constants::DEFAULT, constants::COPYDEST))?;
     let (upload, offset, _) = arena.write(bytes, 16)?;
     // SAFETY: upload is in GENERIC_READ, resource is in COPY_DEST, and size fits both buffers.
     unsafe {
         let table = list.vtable::<tables::List>();
-        (table.copybuffer)(
+        (table.transfer)(
             list.raw(),
             resource.raw(),
             0,
@@ -202,12 +202,12 @@ pub(crate) fn transition(list: &Com, resource: &Com, before: u32, after: u32) {
     if before == after {
         return;
     }
-    let barrier = types::Barrier {
+    let barrier = descriptors::Barrier {
         kind: 0,
         flags: 0,
-        transition: types::Transition {
+        transition: descriptors::Transition {
             resource: resource.raw(),
-            subresource: constants::ALLSUB,
+            index: constants::ALLSUB,
             before,
             after,
         },

@@ -1,4 +1,4 @@
-use crate::d3d12::ffi::{Com, adapter, check, constants, tables, types};
+use crate::d3d12::ffi::{Com, adapter, check, constants, descriptors, tables};
 use crate::d3d12::{drawing, memory, output};
 use crate::shared::{Backend, Fault, Image, Pass, State};
 use std::marker::PhantomData;
@@ -51,8 +51,8 @@ impl D3d12 {
     fn create(warp: bool) -> Result<Self, Fault> {
         let start = std::time::Instant::now();
         let (device, name) = adapter::select(warp)?;
-        let queue = createqueue(&device)?;
-        let fence = createfence(&device)?;
+        let queue = queue(&device)?;
+        let fence = fence(&device)?;
         let frequency = queryfrequency(&queue);
         let driver = start.elapsed();
         let (pipeline, mut setup) = drawing::pipeline(&device)?;
@@ -129,7 +129,7 @@ impl D3d12 {
         let texture = allocator.texture(pass.extent())?;
         let (pool, list) = allocator.command()?;
         let mut frame = drawing::Frame::new(&self.device, list.clone())?;
-        let stamps = createtimestamps(&self.device, &list, self.frequency);
+        let stamps = timestamps(&self.device, &list, self.frequency);
         let encoded = drawing::encode(
             (&self.device, &self.pipeline),
             pass,
@@ -141,7 +141,7 @@ impl D3d12 {
             self.store.pool.discard();
             return Err(fault);
         }
-        let stampres = finishtimestamps(&list, stamps);
+        let stampres = resolve(&list, stamps);
         let mut retained = frame.retained;
         frame.arena.finish(&mut retained);
         retained.push(frame.rtvheap);
@@ -207,8 +207,8 @@ impl Work {
     }
 }
 
-fn createqueue(device: &Com) -> Result<Com, Fault> {
-    let desc = types::Queue::default();
+fn queue(device: &Com) -> Result<Com, Fault> {
+    let desc = descriptors::Queue::default();
     let mut raw = std::ptr::null_mut();
     // SAFETY: device is a live ID3D12Device creating a direct command queue.
     let hr = unsafe {
@@ -220,7 +220,7 @@ fn createqueue(device: &Com) -> Result<Com, Fault> {
     unsafe { Com::own(raw) }
 }
 
-pub(crate) fn createfence(device: &Com) -> Result<Com, Fault> {
+pub(crate) fn fence(device: &Com) -> Result<Com, Fault> {
     let mut raw = std::ptr::null_mut();
     // SAFETY: device is a live ID3D12Device creating a fence initialized to zero.
     let hr = unsafe {
@@ -242,11 +242,11 @@ fn queryfrequency(queue: &Com) -> u64 {
     if hr >= 0 { freq } else { 0 }
 }
 
-fn createtimestamps(device: &Com, list: &Com, frequency: u64) -> Option<(Com, Com)> {
+fn timestamps(device: &Com, list: &Com, frequency: u64) -> Option<(Com, Com)> {
     if frequency == 0 {
         return None;
     }
-    let desc = types::Query {
+    let desc = descriptors::Query {
         kind: constants::TIMEHEAP,
         count: 2,
         mask: 0,
@@ -268,17 +268,17 @@ fn createtimestamps(device: &Com, list: &Com, frequency: u64) -> Option<(Com, Co
     // SAFETY: list is open and heap owns query slot 0.
     unsafe {
         let table = list.vtable::<tables::List>();
-        (table.endquery)(list.raw(), heap.raw(), constants::TIMESTAMP, 0);
+        (table.stamp)(list.raw(), heap.raw(), constants::TIMESTAMP, 0);
     }
     Some((heap, buffer))
 }
 
-fn finishtimestamps(list: &Com, stamps: Option<(Com, Com)>) -> Option<(Com, Com)> {
+fn resolve(list: &Com, stamps: Option<(Com, Com)>) -> Option<(Com, Com)> {
     let (heap, buffer) = stamps?;
     // SAFETY: list is open; heap owns slots 0..2 and buffer is a 16-byte COPY_DEST READBACK buffer.
     unsafe {
         let table = list.vtable::<tables::List>();
-        (table.endquery)(list.raw(), heap.raw(), constants::TIMESTAMP, 1);
+        (table.stamp)(list.raw(), heap.raw(), constants::TIMESTAMP, 1);
         (table.resolve)(
             list.raw(),
             heap.raw(),

@@ -84,7 +84,7 @@ fn d3d12() {
     desktop.activate(unit).unwrap();
     let first = frame(160, 96, 1);
     assert_eq!(desktop.draw(unit, &first).unwrap(), Completion::Pending);
-    let (produced, seen) = awaitframe(&mut desktop, unit, first.id());
+    let (produced, seen) = render(&mut desktop, unit, first.id());
     let produced = produced.expect("first D3D12 produced receipt");
     if desktop.timing.native() {
         let item = seen.expect("first D3D12 visibility sighting");
@@ -94,7 +94,7 @@ fn d3d12() {
     }
     let second = frame(160, 96, 2);
     assert_eq!(desktop.draw(unit, &second).unwrap(), Completion::Pending);
-    let (p2, s2) = awaitframe(&mut desktop, unit, second.id());
+    let (p2, s2) = render(&mut desktop, unit, second.id());
     assert!(p2.is_some());
     if desktop.timing.native() {
         let item = s2.expect("second D3D12 visibility sighting");
@@ -103,7 +103,7 @@ fn d3d12() {
     }
     let third = frame(200, 120, 3);
     assert_eq!(desktop.draw(unit, &third).unwrap(), Completion::Pending);
-    let (resized, s3) = awaitframe(&mut desktop, unit, third.id());
+    let (resized, s3) = render(&mut desktop, unit, third.id());
     assert!(resized.is_some());
     if desktop.timing.native() {
         let item = s3.expect("resized D3D12 visibility sighting");
@@ -188,7 +188,7 @@ fn handoff() {
     let first = frame(160, 96, 1);
     assert_eq!(desktop.draw(unit, &first).unwrap(), Completion::Pending);
     assert_eq!(desktop.graphics.hedged(), 1);
-    let (produced, seen) = awaitframe(&mut desktop, unit, first.id());
+    let (produced, seen) = render(&mut desktop, unit, first.id());
     let produced = produced.expect("hedged first frame receipt");
     assert!(desktop.window(unit).unwrap().accelerated());
     if desktop.timing.native() {
@@ -208,7 +208,7 @@ fn handoff() {
     let second = frame(160, 96, 2);
     assert_eq!(desktop.draw(unit, &second).unwrap(), Completion::Pending);
     assert_eq!(desktop.graphics.hedged(), 1);
-    let (p2, s2) = awaitframe(&mut desktop, unit, second.id());
+    let (p2, s2) = render(&mut desktop, unit, second.id());
     assert!(p2.is_some());
     if desktop.timing.native() {
         let item = s2.expect("promoted D3D12 visibility sighting");
@@ -239,7 +239,7 @@ fn refusal() {
     assert!(desktop.close(unit).is_err());
 }
 
-fn awaitframe(
+fn render(
     desktop: &mut Desktop<Error>,
     unit: Unit,
     id: u64,

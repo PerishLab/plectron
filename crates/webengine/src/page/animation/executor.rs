@@ -68,7 +68,7 @@ pub(crate) fn spawn(
         shared,
         clock,
     };
-    let context = Context {
+    let context = Exchange {
         receiver,
         channel: channel.clone(),
         notify,
@@ -89,13 +89,13 @@ pub(crate) fn spawn(
     ))
 }
 
-struct Context {
+struct Exchange {
     receiver: mpsc::Receiver<Command>,
     channel: Channel,
     notify: Option<shared::Notify>,
 }
 
-fn run(context: Context) -> Result<(), ()> {
+fn run(context: Exchange) -> Result<(), ()> {
     let mut executor = Executor::default();
     loop {
         let Ok(command) = context.receiver.recv() else {
@@ -154,7 +154,7 @@ impl Executor {
         Ok(())
     }
 
-    fn sample(&mut self, context: &Context) -> Result<(), ()> {
+    fn sample(&mut self, context: &Exchange) -> Result<(), ()> {
         let sample = {
             let Ok(mut shared) = context.channel.shared.lock() else {
                 return Err(());

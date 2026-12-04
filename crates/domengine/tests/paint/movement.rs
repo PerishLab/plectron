@@ -210,7 +210,7 @@ fn bypass() {
     let mut test = Harness::new("<div id='body'><p>Alpha</p></div>");
     let config = config::Store::default();
     config.set("paint.routing", false.into());
-    test.painter = domengine::Painter::configured(&test.manager, config.clone()).unwrap();
+    test.painter = domengine::Painter::configured(&test.registry, config.clone()).unwrap();
     test.check(Visual::new(extent()));
     assert_eq!(test.painter.inspect().checked, 0);
     test.document

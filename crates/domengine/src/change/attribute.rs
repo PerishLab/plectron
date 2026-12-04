@@ -6,7 +6,7 @@ pub enum Attribute {
     Class,
     Style,
     Dir,
-    Src,
+    Source,
     Href,
     Rel,
 }
@@ -17,7 +17,7 @@ impl Attribute {
             "class" => Ok(Self::Class),
             "style" => Ok(Self::Style),
             "dir" => Ok(Self::Dir),
-            "src" => Ok(Self::Src),
+            "src" => Ok(Self::Source),
             "href" => Ok(Self::Href),
             "rel" => Ok(Self::Rel),
             _ => Err(Fault(format!("unsupported attribute: {name}"))),

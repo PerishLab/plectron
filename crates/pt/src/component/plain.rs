@@ -24,13 +24,13 @@ pub fn compile(source: &str) -> Result<Artifact, Fault> {
     }
     let mut root = String::new();
     let mut listeners = String::new();
-    let mut handlers = BTreeSet::new();
+    let mut callbacks = BTreeSet::new();
     for (name, value) in &attrs {
         if name == "tag" {
             continue;
         }
         if let Some(event) = name.strip_prefix('@') {
-            handlers.insert(value.clone());
+            callbacks.insert(value.clone());
             listeners.push_str(&format!(
                 "host.addEventListener({event:?}, handlers.{value}, {{scope: scope}});\n"
             ));
@@ -53,7 +53,7 @@ pub fn compile(source: &str) -> Result<Artifact, Fault> {
         return Err(Fault("img cannot contain children".into()));
     }
     listeners.push_str(&parser.listeners);
-    handlers.extend(parser.handlers);
+    callbacks.extend(parser.callbacks);
     let (method, result) = if listeners.is_empty() {
         (String::new(), "{host: host, refs: refs}")
     } else {
@@ -66,7 +66,7 @@ pub fn compile(source: &str) -> Result<Artifact, Fault> {
         shape: Shape {
             host: tag.clone(),
             refs: parser.refs,
-            handlers,
+            callbacks,
             text: parser.text,
         },
         javascript: format!(

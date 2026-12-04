@@ -1,7 +1,7 @@
 use super::telemetry::Telemetry;
 use crate::d3d12::buffer::transition;
-use crate::d3d12::device::createfence;
-use crate::d3d12::ffi::{Com, Handle, adapter, check, constants, tables, types};
+use crate::d3d12::device::fence;
+use crate::d3d12::ffi::{Com, Handle, adapter, check, constants, descriptors, tables};
 use crate::d3d12::{Work, memory, output};
 use crate::shared::{Extent, Fault};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -26,12 +26,12 @@ impl Swapchain {
             return Err(Fault("DXGI swapchain requires live window handle".into()));
         }
         let factory = adapter::factory()?;
-        let desc = types::Chain {
+        let desc = descriptors::Chain {
             width: extent.width as u32,
             height: extent.height as u32,
             format: constants::BGRA,
             stereo: 0,
-            sample: types::Sample {
+            sample: descriptors::Sample {
                 count: 1,
                 quality: 0,
             },
@@ -68,7 +68,7 @@ impl Swapchain {
             .query(&constants::SWAPCHAIN3)
             .ok_or_else(|| Fault("IDXGISwapChain3 unavailable".into()))?;
         let device = work.receipt.signal.device.clone();
-        let fence = createfence(&device)?;
+        let fence = fence(&device)?;
         Ok(Self {
             chain,
             device,
@@ -125,7 +125,7 @@ impl Swapchain {
         // SAFETY: work.receipt.texture is in COPY_SOURCE and backbuffer is in COPY_DEST with matching BGRA8 dimensions.
         unsafe {
             let table = list.vtable::<tables::List>();
-            (table.copyresource)(list.raw(), backbuffer.raw(), work.receipt.texture.raw());
+            (table.copy)(list.raw(), backbuffer.raw(), work.receipt.texture.raw());
         }
         transition(&list, &backbuffer, constants::COPYDEST, constants::PRESENT);
         let signal = output::commit(

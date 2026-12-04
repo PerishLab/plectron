@@ -33,15 +33,15 @@ fn pipeline() {
     let layout = build(&document, &sheet, extent).unwrap();
     let first = document.find("first").unwrap();
     let second = document.find("second").unwrap();
-    assert_eq!(layout.hit(80, 10), Some(first));
-    assert_eq!(layout.hit(80, 30), Some(second));
+    assert_eq!(layout.target(80, 10), Some(first));
+    assert_eq!(layout.target(80, 30), Some(second));
     let frame = raster(extent, &layout.paint()).unwrap();
     assert_eq!(frame.pixels[10 * 100 + 80], 0xff0000);
     assert_eq!(frame.pixels[30 * 100 + 80], 0x0000ff);
     document.attribute(first, "style", "height: 40px;").unwrap();
     let changed = build(&document, &sheet, extent).unwrap();
-    assert_eq!(changed.hit(80, 30), Some(first));
-    assert_eq!(changed.hit(80, 50), Some(second));
+    assert_eq!(changed.target(80, 30), Some(first));
+    assert_eq!(changed.target(80, 50), Some(second));
     assert!(changed.revision() > layout.revision());
     document
         .attribute(first, "style", "display: none;")

@@ -1,4 +1,4 @@
-use crate::d3d12::ffi::{self, Com, constants, tables, types};
+use crate::d3d12::ffi::{self, Com, constants, descriptors, tables};
 use crate::shared::Visibility as Evidence;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -27,7 +27,7 @@ impl Telemetry {
         if (hr < 0 || target == 0) && baseline.is_none() {
             return None;
         }
-        let mut stats = types::Stats::default();
+        let mut stats = descriptors::Stats::default();
         // SAFETY: Priming GetFrameStatistics clears any initial DISJOINT status on new swapchains.
         let _ = unsafe {
             let table = chain.vtable::<tables::Chain>();
@@ -64,7 +64,7 @@ impl Telemetry {
         if self.target == 0 {
             return None;
         }
-        let mut stats = types::Stats::default();
+        let mut stats = descriptors::Stats::default();
         // SAFETY: self.chain is a live IDXGISwapChain3 and stats is writable.
         let hr = unsafe {
             let table = self.chain.vtable::<tables::Chain>();

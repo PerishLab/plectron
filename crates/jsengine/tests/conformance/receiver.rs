@@ -1,11 +1,11 @@
-use super::native::Bare;
+use super::native::Host as Stub;
 use jsengine::{Addons, Engine, Failure, Fault, Invocation, Value};
 use std::collections::BTreeMap;
 
 fn evaluate(source: &str) -> Value {
     let mut engine = Engine::default();
     engine
-        .execute(source, &mut Bare)
+        .execute(source, &mut Stub)
         .unwrap_or_else(|failure| panic!("{}: {source}", engine.diagnostic(&failure)))
 }
 
@@ -122,7 +122,7 @@ fn native() {
         Value::Undefined
     );
     let callback = engine
-        .execute("(function () { return this; });", &mut Bare)
+        .execute("(function () { return this; });", &mut Stub)
         .unwrap();
     for receiver in [
         Value::Undefined,
@@ -171,7 +171,7 @@ fn resolution() {
 fn ownership() {
     let mut engine = Engine::default();
     let callback = engine
-        .execute("(function () { return this; });", &mut Bare)
+        .execute("(function () { return this; });", &mut Stub)
         .unwrap();
     let foreign = Engine::default().object(BTreeMap::new()).unwrap();
     let failure = engine
@@ -195,7 +195,7 @@ fn precedence() {
         Value::Boolean(true)
     );
     let mut engine = Engine::default();
-    let failure = engine.execute("({})[{}];", &mut Bare).unwrap_err();
+    let failure = engine.execute("({})[{}];", &mut Stub).unwrap_err();
     assert!(matches!(failure, Failure::Fault(_)));
     assert!(failure.to_string().contains("key coercion is unsupported"));
 }
@@ -207,14 +207,14 @@ fn deferred() {
         Value::Text("rhs".into())
     );
     let mut engine = Engine::default();
-    engine.execute("let marker = 0;", &mut Bare).unwrap();
+    engine.execute("let marker = 0;", &mut Stub).unwrap();
     let failure = engine
-        .execute("({})[{}] = (marker = 1);", &mut Bare)
+        .execute("({})[{}] = (marker = 1);", &mut Stub)
         .unwrap_err();
     assert!(matches!(failure, Failure::Fault(_)));
     assert!(failure.to_string().contains("key coercion is unsupported"));
     assert_eq!(
-        engine.execute("marker;", &mut Bare).unwrap(),
+        engine.execute("marker;", &mut Stub).unwrap(),
         Value::Number(1.0)
     );
 }

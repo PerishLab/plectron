@@ -20,7 +20,7 @@ pub(super) struct Source {
     extent: domengine::Extent,
 }
 
-pub(in crate::display) struct Context<'a> {
+pub(in crate::display) struct Projection<'a> {
     pub reasons: &'a BTreeMap<u64, Cause>,
     pub scene: Option<&'a Scene>,
     pub layout: Option<&'a Layout>,
@@ -31,7 +31,7 @@ impl Journal {
     pub(super) fn project(
         &mut self,
         visual: &Visual,
-        context: Context<'_>,
+        context: Projection<'_>,
         watching: &BTreeSet<Node>,
     ) -> Result<(), Fault> {
         let source = context
@@ -135,7 +135,7 @@ impl Journal {
         &mut self,
         space: u64,
         next: &BTreeMap<u64, State>,
-        context: &Context<'_>,
+        context: &Projection<'_>,
         watching: &BTreeSet<Node>,
     ) {
         let previous = self.states.get(&space).copied();
@@ -193,7 +193,7 @@ fn rebuild(
         return next;
     };
     let mut nodes = layout
-        .map(|layout| super::super::control::Geometry::new(layout).scrollnodes())
+        .map(|layout| super::super::control::Geometry::new(layout).scrollers())
         .unwrap_or_default();
     let range = scene.range(0, visual.extent).unwrap_or_default();
     let offset = visual.offset(0);

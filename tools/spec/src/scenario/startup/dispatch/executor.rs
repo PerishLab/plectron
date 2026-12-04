@@ -1,4 +1,4 @@
-use super::{Context, Outcome, Selection, elapsed, error, prepare, report};
+use super::{Measurement, Outcome, Selection, elapsed, error, prepare, report};
 use crate::Result;
 use graphics::shared::{Backend, Cpu, State};
 use std::time::Instant;
@@ -26,7 +26,7 @@ pub(super) fn run(entry: &str) -> Result<super::Report> {
     let expected = Cpu.submit(&pass).map_err(error)?;
     let maximum = super::super::super::rendering::difference(&actual, &expected);
     Ok(report(
-        Context {
+        Measurement {
             scenario: entry,
             policy: "executor",
             delay: 0,

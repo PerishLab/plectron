@@ -42,7 +42,7 @@ pub struct Platform<B, R> {
     services: Services,
     pages: BTreeMap<Unit, Instance>,
     pointers: BTreeMap<Unit, Option<(usize, usize)>>,
-    hovered: BTreeMap<Unit, Option<webengine::Hit>>,
+    hovered: BTreeMap<Unit, Option<webengine::Target>>,
     presses: BTreeMap<Unit, Press>,
     threaded: bool,
     notify: Option<shared::Notify>,
@@ -282,7 +282,7 @@ enum Pending {
 
 struct Press {
     content: bool,
-    target: Option<webengine::Hit>,
+    target: Option<webengine::Target>,
 }
 
 impl Pending {

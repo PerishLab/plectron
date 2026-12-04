@@ -3,7 +3,7 @@ use super::Measurement;
 use crate::layout::input::{Entry as Node, Key, Record};
 use crate::{Constraints, Fault};
 use serde::Deserialize;
-use shared::cache::{Cache, Manager, Policy};
+use shared::cache::{Cache, Policy, Registry};
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
@@ -74,10 +74,10 @@ impl Sequences {
     pub fn enabled(&self) -> bool {
         self.enabled && (self.cache.reading() || self.cache.writing())
     }
-    pub fn new(manager: &Manager, config: config::Store) -> Result<Self, shared::cache::Fault> {
+    pub fn new(registry: &Registry, config: config::Store) -> Result<Self, shared::cache::Fault> {
         Ok(Self {
             enabled: true,
-            cache: manager.register("sequences", POLICY)?,
+            cache: registry.register("sequences", POLICY)?,
             config,
             setting: None,
         })

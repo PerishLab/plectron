@@ -92,7 +92,7 @@ pub struct Engine {
     arenas: scope::Arenas,
     scopes: Vec<Scope>,
     bindings: Vec<scope::Binding>,
-    objects: Vec<value::Object>,
+    objects: Vec<value::Record>,
     epochs: Vec<u64>,
     live: Vec<bool>,
     vacant: Vec<usize>,
@@ -251,7 +251,7 @@ impl Engine {
     }
 
     fn closure(&mut self, function: Function, scope: usize) -> Value {
-        let length = function.params.arity();
+        let length = function.parameters.arity();
         let slot = self.capture(function, scope);
         if self.closures[slot].code.asynchronous {
             let value = self.function(Call::Closure(slot));
@@ -265,7 +265,7 @@ impl Engine {
     }
 
     fn arrow(&mut self, function: Function, scope: usize) -> Value {
-        let length = function.params.arity();
+        let length = function.parameters.arity();
         let slot = self.capture(function, scope);
         let value = self.function(Call::Arrow(slot));
         self.signature(&value, "", length);

@@ -257,7 +257,7 @@ fn transition() {
     let mut source = source();
     let mut page = loaded(&mut source);
     page.evaluate("let pointerLog = ''; const body = document.getElementById('body'); body.addEventListener('pointerenter', () => { pointerLog += 'body-enter;'; }); body.addEventListener('pointerleave', () => { pointerLog += 'body-leave;'; }); button.addEventListener('pointerenter', () => { pointerLog += 'button-enter;'; }); button.addEventListener('pointerleave', () => { pointerLog += 'button-leave;'; });").unwrap();
-    let button = page.hit(50, 30);
+    let button = page.locate(50, 30);
     page.transition(None, Some(&button)).unwrap();
     page.transition(Some(&button), None).unwrap();
     assert_eq!(

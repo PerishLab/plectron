@@ -1,11 +1,11 @@
 mod cost;
 pub use cost::{Cost, Resource};
-mod manager;
 mod order;
 mod protocol;
+mod registry;
 mod replacement;
-pub use manager::Manager;
 pub use protocol::{Command, Fault, Policy, Snapshot, Stats};
+pub use registry::Registry;
 use std::collections::HashMap;
 use std::hash::Hash;
 use std::sync::Arc;
@@ -13,7 +13,7 @@ use std::sync::Arc;
 type Table<K, V> = HashMap<Arc<K>, Entry<V>, ahash::RandomState>;
 
 pub struct Cache<K, V> {
-    manager: Manager,
+    registry: Registry,
     id: u64,
     policy: Policy,
     applied: u64,
@@ -29,9 +29,9 @@ struct Entry<V> {
     slot: usize,
 }
 impl<K: Eq + Hash, V> Cache<K, V> {
-    fn new(manager: Manager, id: u64, policy: Policy) -> Self {
+    fn new(registry: Registry, id: u64, policy: Policy) -> Self {
         Self {
-            manager,
+            registry,
             id,
             policy,
             applied: 0,
@@ -124,7 +124,7 @@ impl<K: Eq + Hash, V> Cache<K, V> {
         self.ledger.publish(&mut self.stats);
     }
     pub fn maintain(&mut self) {
-        let (snapshot, clear) = self.manager.pending(self.id);
+        let (snapshot, clear) = self.registry.pending(self.id);
         self.policy = snapshot.target;
         self.applied = snapshot.requested;
         self.closed = snapshot.closing;
@@ -137,7 +137,7 @@ impl<K: Eq + Hash, V> Cache<K, V> {
         self.publish();
     }
     pub fn publish(&self) {
-        self.manager.publish(
+        self.registry.publish(
             self.id,
             protocol::Progress {
                 policy: self.policy,
@@ -149,14 +149,14 @@ impl<K: Eq + Hash, V> Cache<K, V> {
     }
 
     pub fn configure(&mut self, policy: Policy) -> Result<(), Fault> {
-        self.manager
+        self.registry
             .command(self.id, Command::Configure { policy })?;
         self.maintain();
         Ok(())
     }
     pub fn close(&mut self) {
         if !self.closed {
-            let _ = self.manager.command(self.id, Command::Destroy);
+            let _ = self.registry.command(self.id, Command::Destroy);
             self.maintain();
         }
     }
@@ -184,6 +184,6 @@ impl<K: Eq + Hash, V> Cache<K, V> {
 }
 impl<K, V> Drop for Cache<K, V> {
     fn drop(&mut self) {
-        self.manager.unregister(self.id);
+        self.registry.unregister(self.id);
     }
 }

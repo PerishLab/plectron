@@ -21,7 +21,7 @@ impl Engine {
         self.signature(
             &value,
             &format!("{prefix}{}", target.1.string().unwrap_or("[symbol]")),
-            function.params.arity(),
+            function.parameters.arity(),
         );
         if matches!(body, Body::Method(_)) {
             return Ok(Property::hidden(value));

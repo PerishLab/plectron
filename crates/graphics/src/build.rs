@@ -50,7 +50,7 @@ mod compiler {
     ) -> Hresult;
 
     #[repr(C)]
-    struct Unknown {
+    struct Interface {
         query: *const c_void,
         add: *const c_void,
         release: unsafe extern "system" fn(*mut c_void) -> u32,
@@ -58,7 +58,7 @@ mod compiler {
 
     #[repr(C)]
     struct Blob {
-        base: Unknown,
+        base: Interface,
         pointer: unsafe extern "system" fn(*mut c_void) -> *const c_void,
         size: unsafe extern "system" fn(*mut c_void) -> usize,
     }

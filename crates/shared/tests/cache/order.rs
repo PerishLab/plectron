@@ -1,5 +1,5 @@
 use super::Collision;
-use shared::cache::{Manager, Policy};
+use shared::cache::{Policy, Registry};
 
 #[derive(Default)]
 struct Reference(Vec<(u8, u32)>);
@@ -30,9 +30,9 @@ impl Reference {
 
 #[test]
 fn differential() {
-    let manager = Manager::default();
+    let registry = Registry::default();
     let mut capacity = 7;
-    let mut cache = manager
+    let mut cache = registry
         .register("order", Policy::bounded(capacity, capacity))
         .unwrap();
     let mut reference = Reference::default();
@@ -69,8 +69,8 @@ fn differential() {
 
 #[test]
 fn disabled() {
-    let manager = Manager::default();
-    let mut cache = manager.register("order", Policy::bounded(3, 3)).unwrap();
+    let registry = Registry::default();
+    let mut cache = registry.register("order", Policy::bounded(3, 3)).unwrap();
     for key in 0..3 {
         cache.insert(key, key, 1);
     }

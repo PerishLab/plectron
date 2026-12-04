@@ -1,15 +1,15 @@
 use super::{check, pixels};
 use domengine::{Pipeline, html};
 use fixtures::Text;
-use shared::cache::{Command, Manager, Policy};
+use shared::cache::{Command, Policy, Registry};
 
 #[test]
 fn routing() {
     let mut document =
         html::parse("<p id='text' style='overflow-wrap: anywhere;'>ABCDE</p>").unwrap();
-    let manager = Manager::default();
+    let registry = Registry::default();
     let config = config::Store::default();
-    let mut pipeline = Pipeline::configured(Text, &manager, config.clone()).unwrap();
+    let mut pipeline = Pipeline::configured(Text, &registry, config.clone()).unwrap();
     let original = check(&document, &mut pipeline, 128);
     let saved = pixels(&original);
     check(&document, &mut pipeline, 120);
@@ -67,15 +67,15 @@ fn views() {
         "ABCD ".repeat(100)
     ))
     .unwrap();
-    let manager = Manager::default();
-    let mut pipeline = super::managed(&manager);
-    let cache = manager
+    let registry = Registry::default();
+    let mut pipeline = super::managed(&registry);
+    let cache = registry
         .inspect()
         .into_iter()
         .find(|cache| cache.name == "geometry")
         .unwrap();
     let bytes = fixtures::bytes("Lato-Regular.ttf").len() * 2;
-    manager
+    registry
         .command(
             cache.id,
             Command::Configure {
@@ -87,7 +87,7 @@ fn views() {
         check(&document, &mut pipeline, width);
     }
     assert_eq!(pipeline.inspect().computed, 0);
-    let cache = manager
+    let cache = registry
         .inspect()
         .into_iter()
         .find(|entry| entry.id == cache.id)
@@ -101,11 +101,11 @@ fn views() {
 #[test]
 fn isolation() {
     let document = html::parse("<div style='font-family: lato;'><p style='white-space: pre-wrap;'>AA\tBB CC\tDD\nEF\tG</p><p style='overflow-wrap: anywhere;'>office affinity á</p><p style='font-family: noto-arabic; direction: rtl; overflow-wrap: anywhere;'>مرحبا بالعالم</p></div>").unwrap();
-    let manager = Manager::default();
-    let mut pipeline = Pipeline::managed(Text, &manager).unwrap();
+    let registry = Registry::default();
+    let mut pipeline = Pipeline::managed(Text, &registry).unwrap();
     let first = check(&document, &mut pipeline, 160);
     let original = pixels(&first);
-    let caches = manager.inspect();
+    let caches = registry.inspect();
     let geometry = caches
         .iter()
         .find(|cache| cache.name == "geometry")
@@ -116,13 +116,13 @@ fn isolation() {
         .unwrap();
     let mut snapshots = Vec::new();
     for width in [40, 72, 24, 160, 48, 96, 40] {
-        manager.command(geometry.id, Command::Clear).unwrap();
+        registry.command(geometry.id, Command::Clear).unwrap();
         let layout = check(&document, &mut pipeline, width);
         assert_eq!(pipeline.inspect().shaping.preparations, 0);
         snapshots.push((pixels(&layout), layout));
     }
-    manager.command(paragraphs.id, Command::Clear).unwrap();
-    manager.command(geometry.id, Command::Clear).unwrap();
+    registry.command(paragraphs.id, Command::Clear).unwrap();
+    registry.command(geometry.id, Command::Clear).unwrap();
     check(&document, &mut pipeline, 72);
     assert!(pipeline.inspect().shaping.preparations > 0);
     pipeline.close();
@@ -135,8 +135,8 @@ fn isolation() {
 #[test]
 fn widths() {
     let document = html::parse("<div><p style='overflow-wrap: anywhere;'>office affinity 中文 مرحبا</p><p style='white-space: pre-wrap;'>A\tB\nC D</p></div>").unwrap();
-    let manager = Manager::default();
-    let mut pipeline = Pipeline::managed(Text, &manager).unwrap();
+    let registry = Registry::default();
+    let mut pipeline = Pipeline::managed(Text, &registry).unwrap();
     let first = check(&document, &mut pipeline, 120);
     let original = pixels(&first);
     for width in [32, 64, 96, 48] {
@@ -145,14 +145,14 @@ fn widths() {
         assert!(pipeline.inspect().shaping.materialized > 0);
     }
     assert_eq!(pixels(&first), original);
-    let cache = manager
+    let cache = registry
         .inspect()
         .into_iter()
         .find(|cache| cache.name == "paragraphs")
         .unwrap();
     assert!(cache.stats.hits > 0);
     assert!(cache.stats.bytes > 0);
-    manager
+    registry
         .command(
             cache.id,
             Command::Configure {
@@ -162,7 +162,7 @@ fn widths() {
         .unwrap();
     check(&document, &mut pipeline, 88);
     assert!(pipeline.inspect().shaping.preparations > 0);
-    let cache = manager
+    let cache = registry
         .inspect()
         .into_iter()
         .find(|cache| cache.name == "paragraphs")
@@ -170,7 +170,7 @@ fn widths() {
     assert_eq!(cache.stats.entries, 0);
     assert_eq!(cache.stats.bytes, 0);
     pipeline.close();
-    assert!(manager.inspect().iter().all(|cache| cache.closed));
+    assert!(registry.inspect().iter().all(|cache| cache.closed));
 }
 
 #[test]
@@ -228,16 +228,16 @@ fn resources() {
             .collect::<String>()
     ))
     .unwrap();
-    let manager = Manager::default();
-    let mut pipeline = Pipeline::managed(Text, &manager).unwrap();
-    let id = manager
+    let registry = Registry::default();
+    let mut pipeline = Pipeline::managed(Text, &registry).unwrap();
+    let id = registry
         .inspect()
         .into_iter()
         .find(|cache| cache.name == "paragraphs")
         .unwrap()
         .id;
     let font = fixtures::bytes("Lato-Regular.ttf").len();
-    manager
+    registry
         .command(
             id,
             Command::Configure {
@@ -248,7 +248,7 @@ fn resources() {
     check(&document, &mut pipeline, 120);
     check(&document, &mut pipeline, 96);
     assert_eq!(pipeline.inspect().shaping.preparations, 0);
-    let cache = manager
+    let cache = registry
         .inspect()
         .into_iter()
         .find(|cache| cache.id == id)
@@ -263,10 +263,10 @@ fn resources() {
 #[test]
 fn materialization() {
     let document = html::parse("<p>ABCDE</p>").unwrap();
-    let manager = Manager::default();
+    let registry = Registry::default();
     let config = config::Store::default();
     config.set("layout.payloads", false.into());
-    let mut pipeline = Pipeline::configured(Text, &manager, config.clone()).unwrap();
+    let mut pipeline = Pipeline::configured(Text, &registry, config.clone()).unwrap();
     let original = check(&document, &mut pipeline, 128);
     let saved = pixels(&original);
     config.set("layout.materialization", false.into());
@@ -276,12 +276,12 @@ fn materialization() {
     config.set("layout.materialization", true.into());
     check(&document, &mut pipeline, 112);
     assert_eq!(pipeline.inspect().construction.text.retained, 1);
-    let fragments = manager
+    let fragments = registry
         .inspect()
         .into_iter()
         .find(|cache| cache.name == "fragments")
         .unwrap();
-    manager.command(fragments.id, Command::Clear).unwrap();
+    registry.command(fragments.id, Command::Clear).unwrap();
     check(&document, &mut pipeline, 104);
     assert_eq!(pipeline.inspect().construction.text.retained, 0);
     assert_eq!(pipeline.inspect().construction.text.generated, 5);

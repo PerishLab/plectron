@@ -1,5 +1,5 @@
 use crate::page::Publication;
-use crate::{Fault, Hit};
+use crate::{Fault, Target};
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicU64, Ordering};
 static SEQUENCE: AtomicU64 = AtomicU64::new(1);
@@ -18,10 +18,10 @@ pub enum Action {
     },
     Evaluate(String),
     Collect,
-    Dispatch(Hit),
+    Dispatch(Target),
     Transition {
-        from: Option<Hit>,
-        to: Option<Hit>,
+        from: Option<Target>,
+        to: Option<Target>,
     },
     Receive(String),
     Edit(crate::Edit),

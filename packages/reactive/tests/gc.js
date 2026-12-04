@@ -1,15 +1,15 @@
 import { Scope } from "@plectron/reactive";
 
 export const scope = new Scope();
-export const scopeholder = (() => {
+export const owner = (() => {
     const owner = new Scope();
     const value = {scope: true};
     owner.effect(() => value);
     return {owner: owner, value: value};
 })();
-export const releasescope = () => {
-    scopeholder.owner = null;
-    scopeholder.value = null;
+export const abandon = () => {
+    owner.owner = null;
+    owner.value = null;
 };
 export const holder = (() => {
     const raw = {value: 1};
@@ -20,42 +20,42 @@ export const release = () => {
     holder.raw = null;
     holder.proxy = null;
 };
-export const effectholder = (() => {
+export const effect = (() => {
     const value = {effect: true};
     const stop = scope.effect(() => value);
     return {value: value, stop: stop};
 })();
-export const releaseeffect = () => {
-    effectholder.stop();
-    effectholder.stop = null;
-    effectholder.value = null;
+export const stop = () => {
+    effect.stop();
+    effect.stop = null;
+    effect.value = null;
 };
-export const pendingholder = (() => {
+export const pending = (() => {
     const value = {pending: true};
     const state = scope.reactive({value: 1});
     const stop = scope.effect(() => { state.value; return value; });
     return {value: value, state: state, stop: stop};
 })();
-export const releasepending = () => {
-    pendingholder.state.value = 2;
-    pendingholder.stop();
-    pendingholder.stop = null;
-    pendingholder.value = null;
+export const cancel = () => {
+    pending.state.value = 2;
+    pending.stop();
+    pending.stop = null;
+    pending.value = null;
 };
-export const computedholder = (() => {
+export const computed = (() => {
     const owner = new Scope();
     const value = {computed: true};
     const result = owner.computed(() => value);
     result.value;
     return {owner: owner, value: value, result: result};
 })();
-export const releasecomputed = () => {
-    computedholder.owner.dispose();
-    computedholder.owner = null;
-    computedholder.value = null;
-    computedholder.result = null;
+export const dispose = () => {
+    computed.owner.dispose();
+    computed.owner = null;
+    computed.value = null;
+    computed.result = null;
 };
-export const boundaryholder = (() => {
+export const boundary = (() => {
     const value = {boundary: true};
     const state = scope.reactive({failed: false});
     scope.boundary(() => {
@@ -65,7 +65,7 @@ export const boundaryholder = (() => {
     }, () => value);
     return {value: value, state: state};
 })();
-export const releaseboundary = () => {
-    boundaryholder.state.failed = true;
-    boundaryholder.value = null;
+export const fail = () => {
+    boundary.state.failed = true;
+    boundary.value = null;
 };

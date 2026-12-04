@@ -1,7 +1,7 @@
 use super::Program;
 use crate::{Face, Fault, Settings};
 use serde::Deserialize;
-use shared::cache::{Cache, Manager, Policy};
+use shared::cache::{Cache, Policy, Registry};
 use std::sync::Arc;
 
 const POLICY: Policy = Policy {
@@ -25,9 +25,9 @@ pub(crate) struct Compiler {
     policy: Option<config::Value>,
 }
 impl Compiler {
-    pub fn new(manager: &Manager, config: config::Store) -> Result<Self, shared::cache::Fault> {
+    pub fn new(registry: &Registry, config: config::Store) -> Result<Self, shared::cache::Fault> {
         Ok(Self {
-            cache: manager.register("shaping", POLICY)?,
+            cache: registry.register("shaping", POLICY)?,
             config,
             policy: None,
         })

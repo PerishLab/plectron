@@ -1,9 +1,9 @@
-mod context;
+mod frame;
 pub(crate) mod retention;
 use super::syntax::Statement;
 use super::{Engine, Value};
 use crate::{Error, Failure, Fault};
-pub(crate) use context::Frame;
+pub(crate) use frame::Frame;
 
 #[derive(Default)]
 pub(crate) struct Arena {

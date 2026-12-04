@@ -1,5 +1,5 @@
 use crate::d3d12::buffer::{Arena, transition};
-use crate::d3d12::ffi::{Com, check, constants, tables, types};
+use crate::d3d12::ffi::{Com, check, constants, descriptors, tables};
 use crate::shared::{Extent, Fault, Raster};
 
 #[derive(Clone)]
@@ -13,8 +13,8 @@ pub(crate) struct Texture {
 pub(crate) struct Allocator<'a>(pub &'a Com);
 
 impl Allocator<'_> {
-    pub fn allocation(&self, desc: &types::Resource) -> usize {
-        let mut info = types::Allocation::default();
+    pub fn allocation(&self, desc: &descriptors::Resource) -> usize {
+        let mut info = descriptors::Allocation::default();
         // SAFETY: On _WIN32, GetResourceAllocationInfo writes into the hidden out pointer info.
         unsafe {
             let table = self.0.vtable::<tables::Device>();
@@ -23,8 +23,8 @@ impl Allocator<'_> {
         info.bytes as usize
     }
 
-    pub fn bufferinfo(&self, bytes: usize, mode: (u32, u32)) -> Result<(Com, usize), Fault> {
-        let desc = types::Resource {
+    pub fn reserve(&self, bytes: usize, mode: (u32, u32)) -> Result<(Com, usize), Fault> {
+        let desc = descriptors::Resource {
             dimension: constants::BUFFER,
             alignment: 0,
             width: bytes.max(4) as u64,
@@ -32,16 +32,16 @@ impl Allocator<'_> {
             depth: 1,
             mips: 1,
             format: 0,
-            sample: types::Sample {
+            sample: descriptors::Sample {
                 count: 1,
                 quality: 0,
             },
             layout: constants::ROWMAJOR,
             flags: 0,
         };
-        let props = types::Props {
+        let props = descriptors::Props {
             kind: mode.0,
-            ..types::Props::default()
+            ..descriptors::Props::default()
         };
         let mut out = std::ptr::null_mut();
         // SAFETY: device is live; props and desc describe an admitted committed buffer resource.
@@ -65,7 +65,7 @@ impl Allocator<'_> {
     }
 
     pub fn buffer(&self, bytes: usize, mode: (u32, u32)) -> Result<Com, Fault> {
-        self.bufferinfo(bytes, mode).map(|(resource, _)| resource)
+        self.reserve(bytes, mode).map(|(resource, _)| resource)
     }
 
     pub fn texture(&self, extent: Extent) -> Result<Texture, Fault> {
@@ -73,7 +73,7 @@ impl Allocator<'_> {
         if extent.width > 16_384 || extent.height > 16_384 {
             return Err(Fault("texture dimension exceeds profile".into()));
         }
-        let desc = types::Resource {
+        let desc = descriptors::Resource {
             dimension: constants::TEXTURE,
             alignment: 0,
             width: extent.width as u64,
@@ -81,16 +81,16 @@ impl Allocator<'_> {
             depth: 1,
             mips: 1,
             format: constants::BGRA,
-            sample: types::Sample {
+            sample: descriptors::Sample {
                 count: 1,
                 quality: 0,
             },
             layout: 0,
             flags: constants::ALLOWTARGET,
         };
-        let props = types::Props {
+        let props = descriptors::Props {
             kind: constants::DEFAULT,
-            ..types::Props::default()
+            ..descriptors::Props::default()
         };
         let mut out = std::ptr::null_mut();
         // SAFETY: Dimensions are validated; props and desc define a BGRA8 DEFAULT render target.
@@ -153,7 +153,7 @@ impl Allocator<'_> {
         if extent.width > 16_384 || extent.height > 16_384 {
             return Err(Fault("image texture dimension exceeds profile".into()));
         }
-        let desc = types::Resource {
+        let desc = descriptors::Resource {
             dimension: constants::TEXTURE,
             alignment: 0,
             width: extent.width as u64,
@@ -161,16 +161,16 @@ impl Allocator<'_> {
             depth: 1,
             mips: 1,
             format: constants::BGRA,
-            sample: types::Sample {
+            sample: descriptors::Sample {
                 count: 1,
                 quality: 0,
             },
             layout: 0,
             flags: 0,
         };
-        let props = types::Props {
+        let props = descriptors::Props {
             kind: constants::DEFAULT,
-            ..types::Props::default()
+            ..descriptors::Props::default()
         };
         let mut out = std::ptr::null_mut();
         // SAFETY: Raster extent is validated; resource starts in COPY_DEST for staging upload.
@@ -201,18 +201,18 @@ impl Allocator<'_> {
             }
         }
         let (buffer, offset, _) = arena.write(&staging, 512)?;
-        let destloc = types::Location {
+        let destloc = descriptors::Location {
             resource: resource.raw(),
             kind: 0,
-            data: types::Copy { index: 0 },
+            data: descriptors::Copy { index: 0 },
         };
-        let srcloc = types::Location {
+        let srcloc = descriptors::Location {
             resource: buffer.raw(),
             kind: 1,
-            data: types::Copy {
-                placed: types::Placed {
+            data: descriptors::Copy {
+                placed: descriptors::Placed {
                     offset,
-                    footprint: types::Footprint {
+                    footprint: descriptors::Footprint {
                         format: constants::BGRA,
                         width: extent.width as u32,
                         height: extent.height as u32,
@@ -225,7 +225,7 @@ impl Allocator<'_> {
         // SAFETY: buffer is in GENERIC_READ at 512-byte-aligned offset; resource is in COPY_DEST.
         unsafe {
             let table = list.vtable::<tables::List>();
-            (table.copytexture)(list.raw(), &destloc, 0, 0, 0, &srcloc, std::ptr::null());
+            (table.blit)(list.raw(), &destloc, 0, 0, 0, &srcloc, std::ptr::null());
         }
         transition(list, &resource, constants::COPYDEST, constants::PIXEL);
         Ok(Texture {

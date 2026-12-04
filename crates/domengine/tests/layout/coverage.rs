@@ -3,7 +3,7 @@ use domengine::{Constraints, Extent, Input, Layout, Sheet, html};
 use graphics::shared::{Frame, Scene, Visual};
 
 #[test]
-fn observesdirectflow() {
+fn flows() {
     let document = html::parse(
         "<div id='timeline'><div class='item'>A</div><div class='item'>B</div><div class='item'>C</div></div>",
     )
@@ -36,7 +36,7 @@ fn observesdirectflow() {
 }
 
 #[test]
-fn requiresscroller() {
+fn containment() {
     let document = html::parse("<div id='plain'><div>A</div></div>").unwrap();
     let sheet = Sheet::parse("").unwrap();
     let input = Input::capture(&document, &sheet).unwrap();

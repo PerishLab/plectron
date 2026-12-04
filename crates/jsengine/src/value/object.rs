@@ -4,7 +4,7 @@ use super::{Atom, Call, Construct, Content, Initializer};
 use crate::{Engine, Fault, Handle, Property, Value};
 use std::collections::BTreeMap;
 
-pub(crate) struct Object {
+pub(crate) struct Record {
     pub fields: Fields,
     pub(super) length: Option<u32>,
     elements: Option<Box<Elements>>,
@@ -18,7 +18,7 @@ pub(crate) struct Object {
     pub iterator: Option<super::access::State>,
 }
 
-impl Object {
+impl Record {
     pub(crate) fn edges(&self) -> impl Iterator<Item = &Property> {
         self.fields
             .iter()

@@ -26,7 +26,7 @@ impl Engine {
         )
     }
 
-    pub(crate) fn buildtarget(
+    pub(crate) fn instantiate(
         &mut self,
         callee: Value,
         target: Value,
@@ -83,18 +83,18 @@ impl Engine {
                     .first()
                     .cloned()
                     .unwrap_or(Value::Undefined);
-                let handler = request
+                let delegate = request
                     .arguments
                     .get(1)
                     .cloned()
                     .unwrap_or(Value::Undefined);
-                self.proxy(&target, &handler)
+                self.proxy(&target, &delegate)
             }
-            Construct::Array => self.arraycall(&request.arguments),
-            Construct::Weak(kind) => self.weakbuild(kind, request.target, request.arguments, host),
+            Construct::Array => self.collecting(&request.arguments),
+            Construct::Weak(kind) => self.weakening(kind, request.target, request.arguments, host),
             Construct::Proxy => {
-                let proxy = self.proxydata(&request.callee).unwrap();
-                self.proxybuild(&proxy, request.target, request.arguments, host)
+                let proxy = self.delegation(&request.callee).unwrap();
+                proxy.construct(self, request.target, request.arguments, host)
             }
             Construct::Promise => {
                 if request.target != request.callee {

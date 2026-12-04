@@ -1,4 +1,4 @@
-use crate::native::Bare;
+use crate::native::Host;
 use jsengine::{Engine, Value};
 
 #[test]
@@ -57,7 +57,7 @@ fn budget() {
 #[test]
 fn iteration() {
     let mut engine = Engine::default();
-    let value = engine.execute("const a = [1,,3]; let sum = 0; for (const x of a) { if (x === 1) { a[1] = 2; a[a.length] = 4; } sum = sum + x; } sum;", &mut Bare).unwrap();
+    let value = engine.execute("const a = [1,,3]; let sum = 0; for (const x of a) { if (x === 1) { a[1] = 2; a[a.length] = 4; } sum = sum + x; } sum;", &mut Host).unwrap();
     assert_eq!(value, Value::Number(10.0));
-    assert_eq!(engine.execute("let copies = []; for (const x of a) { copies[copies.length] = () => x; } copies[0]() + copies[3]();", &mut Bare).unwrap(), Value::Number(5.0));
+    assert_eq!(engine.execute("let copies = []; for (const x of a) { copies[copies.length] = () => x; } copies[0]() + copies[3]();", &mut Host).unwrap(), Value::Number(5.0));
 }

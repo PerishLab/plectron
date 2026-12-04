@@ -1,6 +1,6 @@
 use crate::shared::{Evaluation, Fault, Frame, Item, Mapping, Output, Rasterization};
 use serde::Deserialize;
-use shared::cache::{Cache, Command, Cost, Manager, Policy, Snapshot};
+use shared::cache::{Cache, Command, Cost, Policy, Registry, Snapshot};
 use std::{
     collections::BTreeMap,
     hash::{Hash, Hasher},
@@ -22,7 +22,7 @@ pub(crate) struct Charge {
     pub mappings: usize,
 }
 #[derive(PartialEq, Eq)]
-struct Context {
+struct Configuration {
     offsets: BTreeMap<u64, usize>,
     output: Output,
     evaluation: Evaluation,
@@ -46,20 +46,20 @@ impl Hash for Key {
 }
 pub(super) struct Groups {
     cache: Cache<Key, Charge>,
-    manager: Manager,
+    registry: Registry,
     config: config::Store,
     setting: Option<config::Value>,
-    context: Option<Context>,
+    context: Option<Configuration>,
     pending: Vec<(Key, Charge)>,
 }
 impl Groups {
     pub fn new(config: config::Store) -> Self {
-        let manager = Manager::default();
+        let registry = Registry::default();
         Self {
-            cache: manager
+            cache: registry
                 .register("groups", POLICY)
                 .expect("fresh group cache"),
-            manager,
+            registry,
             config,
             setting: None,
             context: None,
@@ -87,7 +87,7 @@ impl Groups {
             self.setting = setting;
         }
         self.cache.maintain();
-        let context = Context {
+        let context = Configuration {
             offsets: frame.visual().offsets.clone(),
             output,
             evaluation: modes.0,
@@ -104,10 +104,10 @@ impl Groups {
     }
     pub fn inspect(&self) -> Snapshot {
         self.cache.publish();
-        self.manager.inspect().remove(0)
+        self.registry.inspect().remove(0)
     }
     pub fn command(&mut self, command: Command) -> Result<(), Fault> {
-        self.manager
+        self.registry
             .command(self.cache.id(), command)
             .map_err(|error| Fault(error.to_string()))?;
         self.cache.maintain();

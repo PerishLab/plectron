@@ -34,7 +34,8 @@ pub struct Snapshot<F = Fragment, I = Item> {
     #[serde(default)]
     pub scrolling: Vec<crate::change::Scroll>,
     #[serde(default)]
-    pub scrollwork: crate::change::Work,
+    #[serde(rename = "scrollwork")]
+    pub projection: crate::change::Work,
     pub spaces: Vec<graphics::shared::Mapping>,
     pub shown: Option<graphics::shared::Visual>,
     pub issued: Option<u64>,
@@ -127,7 +128,7 @@ impl From<&Display> for Snapshot {
                 .map(|view| view.frame.scene().id()),
             visual: page.visual.clone(),
             scrolling: page.scrolling(),
-            scrollwork: page.scrollwork(),
+            projection: page.projection(),
             spaces: page
                 .scene
                 .as_ref()
@@ -223,7 +224,7 @@ impl<F, I> Snapshot<F, I> {
             displayed,
             visual,
             scrolling,
-            scrollwork,
+            projection,
             spaces,
             shown,
             issued,
@@ -267,7 +268,7 @@ impl<F, I> Snapshot<F, I> {
             displayed,
             visual,
             scrolling,
-            scrollwork,
+            projection,
             spaces,
             shown,
             issued,

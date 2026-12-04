@@ -6,7 +6,7 @@ use crate::layout::{
 };
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) struct Context {
+pub(super) struct Bindings {
     pub root: crate::Node,
     pub shaping: u64,
     pub items: usize,

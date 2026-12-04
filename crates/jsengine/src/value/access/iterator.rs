@@ -1,4 +1,4 @@
-use crate::value::{Atom, Call, Object};
+use crate::value::{Atom, Call, Record};
 use crate::{Access, Addons, Engine, Error, Failure, Invocation, Property, Value};
 use std::collections::BTreeMap;
 
@@ -31,8 +31,8 @@ impl Engine {
         self.signature(&method, "[Symbol.iterator]", 0);
     }
 
-    fn iteratorobject(&mut self, state: State) -> Value {
-        let mut object = Object::new(Default::default());
+    fn iterator(&mut self, state: State) -> Value {
+        let mut object = Record::new(Default::default());
         object.prototype = Some(self.roots.iterator);
         object.iterator = Some(state);
         self.allocate(object)
@@ -43,17 +43,17 @@ impl Engine {
         if !matches!(value, Value::Object(_)) {
             return Err(self.raise(Error::Type, "array iterator requires an object"));
         }
-        Ok(self.iteratorobject(State::Array(value, 0)))
+        Ok(self.iterator(State::Array(value, 0)))
     }
 
-    pub(crate) fn textvalues(&mut self, invocation: Invocation) -> Result<Value, Failure> {
+    pub(crate) fn characters(&mut self, invocation: Invocation) -> Result<Value, Failure> {
         let Value::Text(text) = invocation.receiver else {
             return Err(self.raise(Error::Type, "text iterator requires a text receiver"));
         };
-        Ok(self.iteratorobject(State::Text(text, 0)))
+        Ok(self.iterator(State::Text(text, 0)))
     }
 
-    pub(crate) fn nextvalue(
+    pub(crate) fn advance(
         &mut self,
         invocation: Invocation,
         host: &mut impl Addons,

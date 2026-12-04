@@ -1,7 +1,7 @@
 use super::super::envelope::Envelope;
 use crate::shared::{Fault, Item, Output};
 use serde::Deserialize;
-use shared::cache::{Cache, Manager, Policy, Snapshot};
+use shared::cache::{Cache, Policy, Registry, Snapshot};
 use std::{
     hash::{Hash, Hasher},
     sync::{Arc, Weak},
@@ -35,7 +35,7 @@ impl Hash for Key {
 
 pub(in crate::shared::preparation) struct Trees {
     cache: Cache<Key, Option<Envelope>>,
-    manager: Manager,
+    registry: Registry,
     config: config::Store,
     setting: Option<config::Value>,
     bounds: Option<config::Value>,
@@ -45,12 +45,12 @@ pub(in crate::shared::preparation) struct Trees {
 }
 impl Trees {
     pub fn new(config: config::Store) -> Self {
-        let manager = Manager::default();
+        let registry = Registry::default();
         Self {
-            cache: manager
+            cache: registry
                 .register("enclosures", POLICY)
                 .expect("fresh subtree cache"),
-            manager,
+            registry,
             config,
             setting: None,
             bounds: None,
@@ -135,6 +135,6 @@ impl Trees {
     }
     pub fn inspect(&self) -> Snapshot {
         self.cache.publish();
-        self.manager.inspect().remove(0)
+        self.registry.inspect().remove(0)
     }
 }

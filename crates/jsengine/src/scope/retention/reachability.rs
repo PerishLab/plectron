@@ -143,7 +143,7 @@ impl<H: Addons> Walker<'_, H> {
         }
         if let Some(proxy) = &object.proxy {
             self.values.push(proxy.target.clone());
-            self.values.extend(proxy.handler.iter().cloned());
+            self.values.extend(proxy.delegate.iter().cloned());
         }
         if let Some(crate::value::access::State::Array(array, _)) = &object.iterator {
             self.values.push(array.clone());

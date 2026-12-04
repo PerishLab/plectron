@@ -92,7 +92,7 @@ pub fn readiness(server: &mut Child) -> Result<Value> {
     serde_json::from_str(&line).map_err(|error| format!("server readiness: {error}"))
 }
 
-pub fn playwright(directory: &Path) -> Result<Command> {
+pub fn browser(directory: &Path) -> Result<Command> {
     lookup(&plumb::config::search(directory)?)
 }
 

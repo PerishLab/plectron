@@ -378,7 +378,7 @@
       ],
       "evidence": [
         "crates/domengine/tests/flex.rs",
-        "crates/domengine/tests/flexbounds.rs",
+        "crates/domengine/tests/flexion.rs",
         "crates/graphics/tests/metal/application/flex.rs"
       ]
     },
@@ -644,7 +644,7 @@
         "crates/graphics/tests/metal/typography/mod.rs",
         "crates/textengine/tests/bidi.rs",
         "crates/textengine/tests/arabic/mod.rs",
-        "crates/textengine/tests/shape/context.rs",
+        "crates/textengine/tests/shape/sequence.rs",
         "crates/domengine/tests/typography/direction.rs",
         "crates/graphics/tests/metal/typography/direction.rs",
         "apps/direction/src/index.html",
@@ -670,7 +670,7 @@
       ],
       "implementation": [
         "crates/textengine/src/breaking/mod.rs",
-        "crates/textengine/src/breaking/context.rs",
+        "crates/textengine/src/breaking/cursor.rs",
         "crates/domengine/src/layout/text/breaking.rs",
         "crates/domengine/src/layout/text/paragraph/mod.rs"
       ],
@@ -822,13 +822,13 @@
         "crates/jsengine/src/fault/mod.rs",
         "crates/jsengine/src/fault/source.rs",
         "crates/jsengine/src/fault/execution.rs",
-        "crates/jsengine/src/parse/context.rs",
+        "crates/jsengine/src/parse/environment.rs",
         "crates/jsengine/src/eval/expression.rs",
         "crates/jsengine/src/eval/class/mod.rs",
         "crates/jsengine/src/value/promise/reaction.rs",
         "crates/jsengine/src/eval/flow/mod.rs",
-        "crates/jsengine/src/eval/handler.rs",
-        "crates/jsengine/src/parse/handler.rs",
+        "crates/jsengine/src/eval/protection.rs",
+        "crates/jsengine/src/parse/protection.rs",
         "crates/jsruntime/src/lib.rs",
         "crates/jsruntime/src/source.rs",
         "crates/lib/src/runtime/source.rs",
@@ -908,8 +908,8 @@
         "crates/jsengine/src/parse/class.rs",
         "crates/jsengine/src/eval/call/construction.rs",
         "crates/jsengine/src/eval/class/initializer.rs",
-        "crates/jsengine/src/scope/context.rs",
-        "crates/jsengine/src/parse/context.rs",
+        "crates/jsengine/src/scope/frame.rs",
+        "crates/jsengine/src/parse/environment.rs",
         "crates/jsengine/src/eval/call/method.rs",
         "crates/jsengine/src/parse/object.rs",
         "crates/jsengine/src/parse/arrow.rs",
@@ -1139,7 +1139,7 @@
         "crates/jsengine/src/parse/arrow.rs",
         "crates/jsengine/src/parse/function.rs",
         "crates/jsengine/src/eval/call/mod.rs",
-        "crates/jsengine/src/scope/context.rs"
+        "crates/jsengine/src/scope/frame.rs"
       ],
       "evidence": [
         "crates/jsengine/tests/arrow.rs",

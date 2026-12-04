@@ -5,7 +5,7 @@ use crate::Result;
 use ::fixtures::Text;
 use domengine::{Capture, Input, Layout, Pipeline, Reuse, Sheet, Update, style::Resolver};
 use serde::{Deserialize, Serialize};
-use shared::cache::{Command, Manager, Snapshot};
+use shared::cache::{Command, Registry, Snapshot};
 use std::hint::black_box;
 use std::io::Read;
 use std::time::Instant;
@@ -125,7 +125,7 @@ pub(super) fn sample(
     let enabled = mode & 1 != 0;
     let styles = mode & 2 != 0;
     let incremental = mode & 4 != 0;
-    let manager = Manager::default();
+    let registry = Registry::default();
     let config = config::Store::default();
     if let Some(pages) = policy.pages {
         config.set("layout.pages", pages.into());
@@ -140,10 +140,10 @@ pub(super) fn sample(
         config.set("layout.window", window.into());
     }
     let mut pipeline =
-        Pipeline::configured(Text, &manager, config).map_err(|error| error.to_string())?;
+        Pipeline::configured(Text, &registry, config).map_err(|error| error.to_string())?;
     let resolver =
-        Resolver::managed(Sheet::default(), &manager).map_err(|error| error.to_string())?;
-    for cache in manager.inspect() {
+        Resolver::managed(Sheet::default(), &registry).map_err(|error| error.to_string())?;
+    for cache in registry.inspect() {
         let mut policy = cache.target;
         let active = match cache.name.as_str() {
             "intrinsic" => intrinsic,
@@ -152,7 +152,7 @@ pub(super) fn sample(
         };
         policy.read = active;
         policy.write = active;
-        manager
+        registry
             .command(cache.id, Command::Configure { policy })
             .map_err(|error| error.to_string())?;
     }
@@ -224,7 +224,7 @@ pub(super) fn sample(
         styles,
         incremental,
         update: builder.inspect(),
-        caches: manager.inspect(),
+        caches: registry.inspect(),
         capture,
         iterations: 64,
         elapsed,

@@ -51,7 +51,8 @@ pub struct Record {
     pub end: u64,
     pub cpu: Option<u64>,
     pub outcome: Outcome,
-    pub signpost: bool,
+    #[serde(rename = "signpost")]
+    pub emitted: bool,
 }
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Report {

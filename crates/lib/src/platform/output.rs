@@ -75,7 +75,7 @@ impl<B: Backend, R: Renderer> Platform<B, R> {
             }
             Phase::Down(device::Button::Primary) => {
                 let target =
-                    point.and_then(|(x, y)| self.pages.get(&unit).map(|page| page.hit(x, y)));
+                    point.and_then(|(x, y)| self.pages.get(&unit).map(|page| page.locate(x, y)));
                 self.presses.insert(
                     unit,
                     super::Press {
@@ -100,8 +100,8 @@ impl<B: Backend, R: Renderer> Platform<B, R> {
                     return Ok(());
                 };
                 let Some((x, y)) = point else { return Ok(()) };
-                let target = page.hit(x, y);
-                if press.target.as_ref().and_then(webengine::Hit::target) == target.target() {
+                let target = page.locate(x, y);
+                if press.target.as_ref().and_then(webengine::Target::target) == target.target() {
                     self.pending.push_back(Pending::Native(Signal {
                         unit,
                         event: Event::Target(target),
@@ -123,10 +123,10 @@ impl<B: Backend, R: Renderer> Platform<B, R> {
         if page.state() != State::Ready || page.presented().is_none() {
             return Ok(());
         }
-        let next = point.map(|(x, y)| page.hit(x, y));
+        let next = point.map(|(x, y)| page.locate(x, y));
         let previous = self.hovered.get(&unit).cloned().flatten();
-        let same = previous.as_ref().and_then(webengine::Hit::target)
-            == next.as_ref().and_then(webengine::Hit::target);
+        let same = previous.as_ref().and_then(webengine::Target::target)
+            == next.as_ref().and_then(webengine::Target::target);
         if !same {
             page.transition(previous.as_ref(), next.as_ref())?;
         }
@@ -146,7 +146,7 @@ impl<B: Backend, R: Renderer> Platform<B, R> {
         if let Event::Pointer { x, y } = signal.event
             && let Some(page) = self.pages.get(&signal.unit)
         {
-            signal.event = Event::Target(page.hit(x, y));
+            signal.event = Event::Target(page.locate(x, y));
         }
         signal
     }

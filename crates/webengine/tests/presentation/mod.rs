@@ -127,21 +127,21 @@ fn identity() {
 #[test]
 fn targeting() {
     let mut page = page();
-    let unshown = page.hit(8, 48);
+    let unshown = page.locate(8, 48);
     present(&mut page);
     page.dispatch(&unshown).unwrap();
     assert!(page.messages().is_empty());
-    let retained = page.hit(8, 48);
+    let retained = page.locate(8, 48);
     page.evaluate("a.setAttribute('style', 'height: 120px;'); b.setText('Replaced');")
         .unwrap();
     page.render().unwrap();
-    let old = page.hit(8, 48);
+    let old = page.locate(8, 48);
     page.dispatch(&old).unwrap();
     assert_eq!(page.messages(), ["b"]);
     present(&mut page);
     page.dispatch(&retained).unwrap();
     assert_eq!(page.messages(), ["b"]);
-    let current = page.hit(8, 48);
+    let current = page.locate(8, 48);
     page.dispatch(&current).unwrap();
     assert_eq!(page.messages(), ["a"]);
     page.evaluate("document.getElementById('body').removeChild(b);")
@@ -170,7 +170,7 @@ fn failures() {
     page.evaluate("a.setText('Inspectable');").unwrap();
     page.render().unwrap();
     assert!(page.frame().is_none());
-    let hit = page.hit(8, 48);
+    let hit = page.locate(8, 48);
     page.dispatch(&hit).unwrap();
     assert_eq!(page.messages(), ["b"]);
 }
@@ -181,7 +181,7 @@ fn foreign() {
     let mut second = page();
     present(&mut first);
     present(&mut second);
-    assert!(second.dispatch(&first.hit(8, 48)).is_err());
+    assert!(second.dispatch(&first.locate(8, 48)).is_err());
     assert!(second.messages().is_empty());
 }
 

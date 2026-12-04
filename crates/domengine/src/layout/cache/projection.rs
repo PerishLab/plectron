@@ -4,7 +4,7 @@ use crate::layout::{
 };
 use crate::{Fault, Node};
 use serde::Deserialize;
-use shared::cache::{Cache, Cost, Manager};
+use shared::cache::{Cache, Cost, Registry};
 use std::sync::{Arc, Weak};
 
 type Position = (Option<Node>, [usize; 2]);
@@ -28,10 +28,10 @@ pub(in crate::layout) struct Projection {
     pub relocated: usize,
 }
 impl Projection {
-    pub fn new(manager: &Manager, config: config::Store) -> Result<Self, shared::cache::Fault> {
+    pub fn new(registry: &Registry, config: config::Store) -> Result<Self, shared::cache::Fault> {
         Ok(Self {
-            payloads: crate::layout::text::paint::Cache::new(manager, config.clone())?,
-            cache: manager.register("fragments", super::admission::POLICY)?,
+            payloads: crate::layout::text::paint::Cache::new(registry, config.clone())?,
+            cache: registry.register("fragments", super::admission::POLICY)?,
             config,
             setting: None,
             query: None,
@@ -44,7 +44,7 @@ impl Projection {
         })
     }
     pub fn temporary() -> Self {
-        Self::new(&Manager::default(), config::Store::default()).unwrap()
+        Self::new(&Registry::default(), config::Store::default()).unwrap()
     }
     pub fn maintain(&mut self) {
         self.payloads.maintain();

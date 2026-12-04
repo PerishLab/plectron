@@ -34,7 +34,7 @@ pub enum Bridge {
     Fragment,
     Space,
     Paint,
-    Hit,
+    Picking,
     Effect,
 }
 impl Bridge {
@@ -43,7 +43,7 @@ impl Bridge {
         Self::Fragment,
         Self::Space,
         Self::Paint,
-        Self::Hit,
+        Self::Picking,
         Self::Effect,
     ];
     const fn slot(self) -> usize {
@@ -289,8 +289,8 @@ impl Layout {
             })
             .collect()
     }
-    pub fn hit(&self, x: usize, y: usize) -> Option<crate::Node> {
-        self.bridge(Bridge::Hit);
+    pub fn target(&self, x: usize, y: usize) -> Option<crate::Node> {
+        self.bridge(Bridge::Picking);
         self.root
             .find(self.scope(), &mut |_| true, &mut |_, rect| {
                 rect.contains(x, y)

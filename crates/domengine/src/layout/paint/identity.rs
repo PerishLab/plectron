@@ -1,7 +1,7 @@
 use crate::Fault;
 use graphics::shared::{Font, Glyph, Ink, Record};
 use serde::Deserialize;
-use shared::cache::{Cache, Cost, Manager, Policy};
+use shared::cache::{Cache, Cost, Policy, Registry};
 use std::{
     hash::{Hash, Hasher},
     sync::{Arc, Weak},
@@ -42,9 +42,9 @@ pub(super) struct Identity {
     enabled: bool,
 }
 impl Identity {
-    pub fn new(manager: &Manager, config: config::Store) -> Result<Self, shared::cache::Fault> {
+    pub fn new(registry: &Registry, config: config::Store) -> Result<Self, shared::cache::Fault> {
         Ok(Self {
-            cache: manager.register("records", POLICY)?,
+            cache: registry.register("records", POLICY)?,
             config,
             setting: None,
             enabled: true,

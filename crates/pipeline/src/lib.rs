@@ -4,7 +4,7 @@ mod topology;
 mod sealed {
     pub trait Sealed {}
 }
-pub use composition::{Pair, Step, Then};
+pub use composition::{Parallel, Step, Then};
 pub use observation::{Observer, Silent, Span, Trace};
 pub use topology::{Topology, Vertex};
 
@@ -74,7 +74,7 @@ pub trait Graph: sealed::Sealed + Sized {
     {
         Then(self, next)
     }
-    fn pair<B: Graph<Error = Self::Error>>(self, other: B) -> Pair<Self, B> {
-        Pair(self, other)
+    fn pair<B: Graph<Error = Self::Error>>(self, other: B) -> Parallel<Self, B> {
+        Parallel(self, other)
     }
 }

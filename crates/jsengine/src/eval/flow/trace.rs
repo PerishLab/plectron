@@ -69,7 +69,7 @@ fn frame(step: &Step, value: &mut dyn FnMut(&Value), scope: &mut dyn FnMut(usize
         | Step::Statement(_, id)
         | Step::Declare(_, id)
         | Step::Branch(_, _, id)
-        | Step::Handler(_, id, _)
+        | Step::Protection(_, id, _)
         | Step::Iterate(_, id)
         | Step::Expression(_, id)
         | Step::Named(_, id, _)

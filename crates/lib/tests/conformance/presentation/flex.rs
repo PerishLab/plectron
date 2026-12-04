@@ -20,7 +20,7 @@ fn identity(snapshot: &Snapshot, name: &str) -> usize {
 }
 fn space(snapshot: &Snapshot, name: &str) -> u64 {
     let id = identity(snapshot, name);
-    let boxspace = snapshot
+    let container = snapshot
         .fragments
         .iter()
         .find(|fragment| fragment.node == Some(id))
@@ -29,7 +29,7 @@ fn space(snapshot: &Snapshot, name: &str) -> u64 {
     snapshot
         .spaces
         .iter()
-        .find(|mapping| mapping.parent == Some(boxspace) && mapping.range.is_some())
+        .find(|mapping| mapping.parent == Some(container) && mapping.range.is_some())
         .unwrap()
         .id
 }

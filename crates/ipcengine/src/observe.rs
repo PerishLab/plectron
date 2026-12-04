@@ -11,7 +11,8 @@ pub struct Snapshot {
     pub failed: u64,
     pub waits: u64,
     pub waiting: u64,
-    pub first: Option<u64>,
+    #[serde(rename = "first")]
+    pub latency: Option<u64>,
     pub reason: Option<String>,
 }
 #[derive(Clone, Default)]
@@ -19,7 +20,7 @@ pub struct Monitor(Arc<Mutex<Snapshot>>);
 pub struct Lease {
     monitor: Monitor,
     started: Instant,
-    first: bool,
+    pending: bool,
     ended: bool,
 }
 impl Monitor {
@@ -31,7 +32,7 @@ impl Monitor {
         Lease {
             monitor: self.clone(),
             started: Instant::now(),
-            first: true,
+            pending: true,
             ended: false,
         }
     }
@@ -40,9 +41,9 @@ impl Lease {
     pub fn bytes(&mut self, bytes: usize) {
         let mut snapshot = self.monitor.0.lock().expect("monitor lock");
         snapshot.bytes += bytes as u64;
-        if self.first && bytes > 0 {
-            snapshot.first = Some(self.started.elapsed().as_nanos().min(u64::MAX as u128) as u64);
-            self.first = false;
+        if self.pending && bytes > 0 {
+            snapshot.latency = Some(self.started.elapsed().as_nanos().min(u64::MAX as u128) as u64);
+            self.pending = false;
         }
     }
     pub fn wait(&self, started: Instant) {

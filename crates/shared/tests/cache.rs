@@ -1,10 +1,10 @@
-use shared::cache::{Command, Manager, Policy};
+use shared::cache::{Command, Policy, Registry};
 use std::sync::Arc;
 
 #[test]
 fn retention() {
-    let manager = Manager::default();
-    let mut cache = manager.register("test", Policy::bounded(2, 8)).unwrap();
+    let registry = Registry::default();
+    let mut cache = registry.register("test", Policy::bounded(2, 8)).unwrap();
     cache.insert("a", Arc::new(1), 3);
     cache.insert("b", Arc::new(2), 3);
     let held = cache.get(&"a").unwrap();
@@ -18,22 +18,22 @@ fn retention() {
     assert_eq!(cache.stats().bytes, 6);
     assert_eq!(*held, 1);
     cache.publish();
-    assert_eq!(manager.inspect()[0].stats, cache.stats());
+    assert_eq!(registry.inspect()[0].stats, cache.stats());
     drop(cache);
-    assert!(manager.inspect().is_empty());
+    assert!(registry.inspect().is_empty());
     assert_eq!(*held, 1);
 }
 
 #[test]
 fn lifecycle() {
-    let manager = Manager::default();
-    let mut cache = manager.register("test", Policy::bounded(4, 16)).unwrap();
+    let registry = Registry::default();
+    let mut cache = registry.register("test", Policy::bounded(4, 16)).unwrap();
     cache.insert(1, Arc::new("first"), 4);
     cache.insert(2, Arc::new("second"), 4);
     let held = cache.get(&1).unwrap();
     cache.publish();
     let id = cache.id();
-    let control = manager.clone();
+    let control = registry.clone();
     let generation = std::thread::spawn(move || {
         control
             .command(
@@ -46,17 +46,17 @@ fn lifecycle() {
     })
     .join()
     .unwrap();
-    let pending = &manager.inspect()[0];
+    let pending = &registry.inspect()[0];
     assert_eq!(pending.requested, generation);
     assert_eq!(pending.applied, 0);
     assert_eq!(pending.stats.entries, 2);
     cache.maintain();
-    let applied = &manager.inspect()[0];
+    let applied = &registry.inspect()[0];
     assert_eq!(applied.applied, generation);
     assert_eq!(applied.stats.entries, 1);
     assert!(cache.get(&2).is_none());
-    manager.command(id, Command::Clear).unwrap();
-    manager
+    registry.command(id, Command::Clear).unwrap();
+    registry
         .command(
             id,
             Command::Configure {
@@ -67,17 +67,17 @@ fn lifecycle() {
     cache.maintain();
     assert!(cache.get(&1).is_none());
     cache.insert(3, Arc::new("third"), 4);
-    manager.command(id, Command::Destroy).unwrap();
-    assert!(manager.command(id, Command::Clear).is_err());
+    registry.command(id, Command::Destroy).unwrap();
+    assert!(registry.command(id, Command::Clear).is_err());
     cache.maintain();
-    assert!(manager.inspect()[0].closed);
+    assert!(registry.inspect()[0].closed);
     assert_eq!(cache.stats().bytes, 0);
     assert!(cache.get(&3).is_none());
     assert!(!cache.insert(4, Arc::new("fourth"), 4));
     assert_eq!(*held, "first");
     drop(cache);
-    assert!(manager.command(id, Command::Clear).is_err());
-    let next = manager
+    assert!(registry.command(id, Command::Clear).is_err());
+    let next = registry
         .register::<u8, u8>("next", Policy::bounded(1, 1))
         .unwrap();
     assert!(next.id() > id);
@@ -85,8 +85,8 @@ fn lifecycle() {
 
 #[test]
 fn policies() {
-    let manager = Manager::default();
-    let mut cache = manager.register("test", Policy::bounded(2, 8)).unwrap();
+    let registry = Registry::default();
+    let mut cache = registry.register("test", Policy::bounded(2, 8)).unwrap();
     cache.insert(1, Arc::new(10), 4);
     let mut policy = cache.policy();
     policy.read = false;
@@ -101,7 +101,7 @@ fn policies() {
     cache.configure(Policy::bounded(0, 0)).unwrap();
     assert_eq!(cache.stats().entries, 0);
     assert!(!cache.insert(1, Arc::new(1), 0));
-    drop(manager);
+    drop(registry);
     cache.configure(Policy::bounded(1, 1)).unwrap();
     assert!(cache.insert(1, Arc::new(1), 1));
 }
@@ -115,8 +115,8 @@ impl std::hash::Hash for Collision {
 }
 #[test]
 fn identity() {
-    let manager = Manager::default();
-    let mut cache = manager.register("test", Policy::bounded(2, 8)).unwrap();
+    let registry = Registry::default();
+    let mut cache = registry.register("test", Policy::bounded(2, 8)).unwrap();
     cache.insert(Collision(1), Arc::new(10), 4);
     cache.insert(Collision(2), Arc::new(20), 4);
     assert_eq!(*cache.get(&Collision(1)).unwrap(), 10);
@@ -124,19 +124,19 @@ fn identity() {
     let mut registrations = Vec::new();
     for _ in 0..63 {
         registrations.push(
-            manager
+            registry
                 .register::<u8, u8>("entry", Policy::bounded(1, 1))
                 .unwrap(),
         );
     }
     assert!(
-        manager
+        registry
             .register::<u8, u8>("excess", Policy::bounded(1, 1))
             .is_err()
     );
     registrations.pop();
     assert!(
-        manager
+        registry
             .register::<u8, u8>("replacement", Policy::bounded(1, 1))
             .is_ok()
     );
@@ -144,15 +144,15 @@ fn identity() {
 
 #[test]
 fn publication() {
-    let manager = Manager::default();
-    let mut cache = manager
+    let registry = Registry::default();
+    let mut cache = registry
         .register("test", Policy::bounded(2, usize::MAX))
         .unwrap();
     assert!(cache.insert(1, Arc::new(1), usize::MAX));
     assert!(cache.insert(2, Arc::new(2), 1));
     assert_eq!(cache.stats().bytes, 1);
     assert_eq!(cache.stats().evicted, 1);
-    let requested = manager
+    let requested = registry
         .command(
             cache.id(),
             Command::Configure {
@@ -161,30 +161,30 @@ fn publication() {
         )
         .unwrap();
     cache.publish();
-    let pending = &manager.inspect()[0];
+    let pending = &registry.inspect()[0];
     assert_eq!(pending.requested, requested);
     assert_eq!(pending.applied, 0);
     assert_eq!(pending.target.entries, 0);
     assert_eq!(pending.active.entries, 2);
     assert_eq!(pending.stats.entries, 1);
     cache.maintain();
-    assert_eq!(manager.inspect()[0].applied, requested);
+    assert_eq!(registry.inspect()[0].applied, requested);
     assert_eq!(cache.stats().bytes, 0);
 }
 
 #[test]
 fn local() {
-    let manager = Manager::default();
-    let mut cache = manager.register("local", Policy::bounded(1, 1)).unwrap();
+    let registry = Registry::default();
+    let mut cache = registry.register("local", Policy::bounded(1, 1)).unwrap();
     let value = std::rc::Rc::new(std::cell::Cell::new(7));
     let weak = std::rc::Rc::downgrade(&value);
     assert!(cache.insert(1, value, 1));
     let held = cache.get(&1).unwrap();
-    manager.command(cache.id(), Command::Clear).unwrap();
+    registry.command(cache.id(), Command::Clear).unwrap();
     cache.maintain();
     assert_eq!(cache.stats().entries, 0);
     drop(cache);
-    assert!(manager.inspect().is_empty());
+    assert!(registry.inspect().is_empty());
     assert_eq!(held.get(), 7);
     assert!(weak.upgrade().is_some());
     drop(held);
@@ -202,8 +202,8 @@ fn keys() {
     use shared::cache::Cost;
     #[derive(PartialEq, Eq, Hash)]
     struct Key(usize);
-    let manager = Manager::default();
-    let mut cache = manager.register("keys", Policy::bounded(1, 8)).unwrap();
+    let registry = Registry::default();
+    let mut cache = registry.register("keys", Policy::bounded(1, 8)).unwrap();
     let key = Arc::new(Key(1));
     let weak = Arc::downgrade(&key);
     let held = Arc::new("retained");

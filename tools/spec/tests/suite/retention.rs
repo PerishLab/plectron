@@ -46,19 +46,19 @@ fn multilingual() {
     }
     let edit = a.stages.iter().find(|s| s.action == "edit").unwrap();
     let repeated = b.stages.iter().find(|s| s.action == "edit").unwrap();
-    let retainedparagraphs = edit
+    let retained = edit
         .caches
         .iter()
         .find(|cache| cache.name == "paragraphs")
         .unwrap();
-    let limitedparagraphs = repeated
+    let limited = repeated
         .caches
         .iter()
         .find(|cache| cache.name == "paragraphs")
         .unwrap();
-    assert_eq!(retainedparagraphs.stats.oversized, 0);
-    assert!(limitedparagraphs.stats.oversized > 0);
-    assert!(limitedparagraphs.stats.largest > limitedparagraphs.active.bytes);
+    assert_eq!(retained.stats.oversized, 0);
+    assert!(limited.stats.oversized > 0);
+    assert!(limited.stats.largest > limited.active.bytes);
     let reorder = a.stages.iter().find(|s| s.action == "reorder").unwrap();
     assert_eq!(reorder.reuse.as_ref().unwrap().shaping.shapes, 0);
     assert_eq!(reorder.painting.as_ref().unwrap().recorded, 0);

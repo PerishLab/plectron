@@ -20,8 +20,8 @@ impl Engine {
         }
         let mut current = object.clone();
         loop {
-            if let Some(proxy) = self.proxydata(&current) {
-                return self.proxyhas(&proxy, key, host);
+            if let Some(proxy) = self.delegation(&current) {
+                return proxy.has(self, key, host);
             }
             if self.observing(&current, key, host)?.is_some() {
                 return Ok(true);
@@ -47,8 +47,8 @@ impl Engine {
         }
         match object {
             Value::Object(_) => {
-                if let Some(proxy) = self.proxydata(object) {
-                    self.proxydelete(&proxy, key, host)
+                if let Some(proxy) = self.delegation(object) {
+                    proxy.delete(self, key, host)
                 } else {
                     self.delete(object, key)
                 }
@@ -69,8 +69,8 @@ impl Engine {
         host: &mut impl Addons,
     ) -> Result<Vec<Atom>, Failure> {
         self.tick()?;
-        if let Some(proxy) = self.proxydata(object) {
-            self.proxykeys(&proxy, host)
+        if let Some(proxy) = self.delegation(object) {
+            proxy.keys(self, host)
         } else {
             Ok(self.keys(object)?)
         }
@@ -83,8 +83,8 @@ impl Engine {
         host: &mut impl Addons,
     ) -> Result<Option<Property>, Failure> {
         self.tick()?;
-        if let Some(proxy) = self.proxydata(object) {
-            self.proxyobserve(&proxy, key, host)
+        if let Some(proxy) = self.delegation(object) {
+            proxy.observe(self, key, host)
         } else {
             Ok(self.inspect(object, key)?)
         }
@@ -96,8 +96,8 @@ impl Engine {
         host: &mut impl Addons,
     ) -> Result<bool, Failure> {
         self.tick()?;
-        if let Some(proxy) = self.proxydata(object) {
-            self.proxytest(&proxy, host)
+        if let Some(proxy) = self.delegation(object) {
+            proxy.extensible(self, host)
         } else {
             Ok(self.extensible(object)?)
         }
@@ -109,8 +109,8 @@ impl Engine {
         host: &mut impl Addons,
     ) -> Result<bool, Failure> {
         self.tick()?;
-        if let Some(proxy) = self.proxydata(object) {
-            self.proxyprevent(&proxy, host)
+        if let Some(proxy) = self.delegation(object) {
+            proxy.prevent(self, host)
         } else {
             Ok(self.prevent(object)?)
         }
@@ -122,8 +122,8 @@ impl Engine {
         host: &mut impl Addons,
     ) -> Result<Value, Failure> {
         self.tick()?;
-        if let Some(proxy) = self.proxydata(object) {
-            self.proxyparent(&proxy, host)
+        if let Some(proxy) = self.delegation(object) {
+            proxy.prototype(self, host)
         } else {
             Ok(self.prototype(object)?)
         }
@@ -136,14 +136,14 @@ impl Engine {
         host: &mut impl Addons,
     ) -> Result<bool, Failure> {
         self.tick()?;
-        if let Some(proxy) = self.proxydata(object) {
-            self.proxyrebase(&proxy, parent, host)
+        if let Some(proxy) = self.delegation(object) {
+            proxy.rebase(self, parent, host)
         } else {
             self.rebase(object, parent)
         }
     }
 
-    pub(crate) fn definingown(
+    pub(crate) fn specify(
         &mut self,
         object: &Value,
         key: &Atom,
@@ -151,8 +151,8 @@ impl Engine {
         host: &mut impl Addons,
     ) -> Result<bool, Failure> {
         self.tick()?;
-        if let Some(proxy) = self.proxydata(object) {
-            self.proxydefine(&proxy, key, descriptor, host)
+        if let Some(proxy) = self.delegation(object) {
+            proxy.define(self, key, descriptor, host)
         } else {
             let current = self.observing(object, key, host)?;
             self.configure(object, key, descriptor.complete(current))

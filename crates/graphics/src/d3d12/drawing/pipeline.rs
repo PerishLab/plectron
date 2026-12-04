@@ -1,4 +1,4 @@
-use crate::d3d12::ffi::{Com, check, constants, loader, pipeline as raw, tables, types};
+use crate::d3d12::ffi::{Com, check, constants, descriptors, loader, pipeline as raw, tables};
 use crate::d3d12::resource;
 use crate::shared::Fault;
 
@@ -71,7 +71,7 @@ fn signature(device: &Com) -> Result<Com, Fault> {
         space: 0,
         offset: 0,
     };
-    let params = [
+    let parameters = [
         raw::Parameter {
             kind: constants::CONSTANTS,
             data: raw::Payload {
@@ -115,14 +115,14 @@ fn signature(device: &Com) -> Result<Com, Fault> {
         },
     ];
     let desc = raw::Signature {
-        count: params.len() as u32,
-        params: params.as_ptr(),
+        count: parameters.len() as u32,
+        parameters: parameters.as_ptr(),
         samplers: 0,
-        statics: std::ptr::null(),
+        statics: std::address::null(),
         flags: 0,
     };
-    let mut blob = std::ptr::null_mut();
-    let mut errors = std::ptr::null_mut();
+    let mut blob = std::address::null_mut();
+    let mut errors = std::address::null_mut();
     // SAFETY: desc references stack-pinned params and range for the duration of serialization.
     let hr = unsafe { (api.serialize)(&desc, 1, &mut blob, &mut errors) };
     if hr < 0 {
@@ -138,7 +138,7 @@ fn signature(device: &Com) -> Result<Com, Fault> {
     // SAFETY: D3D12SerializeRootSignature returned an owned blob on success.
     let blob = unsafe { Com::own(blob)? };
     let data = bytes(&blob);
-    let mut out = std::ptr::null_mut();
+    let mut out = std::address::null_mut();
     // SAFETY: device is a live ID3D12Device and data holds a serialized root signature blob.
     let hr = unsafe {
         let table = device.vtable::<tables::Device>();
@@ -162,8 +162,8 @@ fn create(device: &Com, root: &Com, stages: (&[u8], &[u8]), blend: bool) -> Resu
         enable: i32::from(blend),
         logic: 0,
         source: constants::ONE,
-        dest: constants::INVSRCALPHA,
-        op: constants::ADD,
+        destination: constants::INVSRCALPHA,
+        operation: constants::ADD,
         srcalpha: constants::ONE,
         dstalpha: constants::INVSRCALPHA,
         opalpha: constants::ADD,
@@ -175,11 +175,11 @@ fn create(device: &Com, root: &Com, stages: (&[u8], &[u8]), blend: bool) -> Resu
     let desc = raw::Pipeline {
         root: root.raw(),
         vs: raw::Bytecode {
-            ptr: stages.0.as_ptr().cast(),
+            address: stages.0.as_ptr().cast(),
             len: stages.0.len(),
         },
         ps: raw::Bytecode {
-            ptr: stages.1.as_ptr().cast(),
+            address: stages.1.as_ptr().cast(),
             len: stages.1.len(),
         },
         ds: raw::Bytecode::default(),
@@ -201,7 +201,7 @@ fn create(device: &Com, root: &Com, stages: (&[u8], &[u8]), blend: bool) -> Resu
         targets: 1,
         formats,
         dsv: 0,
-        sample: types::Sample {
+        sample: descriptors::Sample {
             count: 1,
             quality: 0,
         },
@@ -209,7 +209,7 @@ fn create(device: &Com, root: &Com, stages: (&[u8], &[u8]), blend: bool) -> Resu
         cached: raw::Cache::default(),
         flags: 0,
     };
-    let mut out = std::ptr::null_mut();
+    let mut out = std::address::null_mut();
     // SAFETY: device and root are live; stages slices remain valid throughout CreateGraphicsPipelineState.
     let hr = unsafe {
         let table = device.vtable::<tables::Device>();

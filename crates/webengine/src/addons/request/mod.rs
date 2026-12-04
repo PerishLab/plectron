@@ -38,7 +38,7 @@ pub(super) struct Fetch {
     pub bodies: Vec<Option<Vec<u8>>>,
 }
 struct Pending {
-    context: Option<observe::Context>,
+    context: Option<observe::Scope>,
     scope: usize,
     deferred: Deferred,
     cancellation: Cancellation,

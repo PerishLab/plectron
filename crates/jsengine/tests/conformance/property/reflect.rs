@@ -1,4 +1,4 @@
-use crate::native::Bare;
+use crate::native::Host;
 use jsengine::{Engine, Value};
 
 #[test]
@@ -15,7 +15,7 @@ fn operations() {
     ] {
         let mut engine = Engine::default();
         let result = engine
-            .execute(source, &mut Bare)
+            .execute(source, &mut Host)
             .unwrap_or_else(|failure| panic!("{}: {source}", engine.diagnostic(&failure)));
         assert_eq!(result, Value::Boolean(true), "{source}");
     }
@@ -34,7 +34,7 @@ fn descriptors() {
     ] {
         let mut engine = Engine::default();
         let result = engine
-            .execute(source, &mut Bare)
+            .execute(source, &mut Host)
             .unwrap_or_else(|failure| panic!("{}: {source}", engine.diagnostic(&failure)));
         assert_eq!(result, Value::Boolean(true), "{source}");
     }
@@ -52,7 +52,7 @@ fn invocation() {
     ] {
         let mut engine = Engine::default();
         let result = engine
-            .execute(source, &mut Bare)
+            .execute(source, &mut Host)
             .unwrap_or_else(|failure| panic!("{}: {source}", engine.diagnostic(&failure)));
         assert_eq!(result, Value::Boolean(true), "{source}");
     }

@@ -2,7 +2,7 @@ use super::{Policy, workload::Workload};
 use crate::Result;
 use fixtures::Text;
 use serde::Serialize;
-use shared::cache::{Command, Manager};
+use shared::cache::{Command, Registry};
 
 mod summary;
 
@@ -25,8 +25,10 @@ struct Stage {
     entries: usize,
     bytes: usize,
     windowed: usize,
-    windowpeak: usize,
-    windowbytes: usize,
+    #[serde(rename = "windowpeak")]
+    occupancy: usize,
+    #[serde(rename = "windowbytes")]
+    residency: usize,
     summary: summary::Summary,
     #[serde(skip_serializing_if = "Option::is_none")]
     events: Option<Vec<domengine::Event>>,
@@ -34,7 +36,7 @@ struct Stage {
 
 pub fn run(scenario: &str, policy: Policy, events: bool) -> Result<Diagnosis> {
     let mut workload = Workload::new(scenario)?;
-    let manager = Manager::default();
+    let registry = Registry::default();
     let config = config::Store::default();
     if let Some(pages) = policy.pages {
         config.set("layout.pages", pages.into());
@@ -48,17 +50,17 @@ pub fn run(scenario: &str, policy: Policy, events: bool) -> Result<Diagnosis> {
     if let Some(window) = policy.window {
         config.set("layout.window", window.into());
     }
-    let mut pipeline = domengine::Pipeline::configured(Text, &manager, config)
+    let mut pipeline = domengine::Pipeline::configured(Text, &registry, config)
         .map_err(|error| error.to_string())?;
-    for cache in manager.inspect() {
+    for cache in registry.inspect() {
         let mut target = cache.target;
         target.read = true;
         target.write = true;
-        manager
+        registry
             .command(cache.id, Command::Configure { policy: target })
             .map_err(|error| error.to_string())?;
     }
-    let resolver = domengine::style::Resolver::managed(domengine::Sheet::default(), &manager)
+    let resolver = domengine::style::Resolver::managed(domengine::Sheet::default(), &registry)
         .map_err(|error| error.to_string())?;
     let mut builder = domengine::Capture::new(resolver);
     builder.enable(true);
@@ -92,8 +94,8 @@ pub fn run(scenario: &str, policy: Policy, events: bool) -> Result<Diagnosis> {
             entries: report.entries,
             bytes: report.bytes,
             windowed: report.windowed,
-            windowpeak: report.windowpeak,
-            windowbytes: report.windowbytes,
+            occupancy: report.occupancy,
+            residency: report.residency,
             summary,
             events: events.then(|| causality.events().to_vec()),
         });

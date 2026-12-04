@@ -12,7 +12,7 @@ pub(in crate::layout) struct Collected {
     pub bindings: Arc<super::super::snapshot::bindings::Bindings>,
     pub collection: Collection,
 }
-pub(in crate::layout) struct Context<'a> {
+pub(in crate::layout) struct History<'a> {
     pub current: &'a super::super::snapshot::bindings::Bindings,
     pub previous: Option<(&'a Snapshot, &'a Generation)>,
     pub scope: Option<&'a [Id]>,
@@ -22,9 +22,9 @@ pub(in crate::layout) struct Context<'a> {
 pub(in crate::layout) fn collect(
     tree: &Tree,
     geometry: &Arc<Measurement>,
-    history: Context<'_>,
+    history: History<'_>,
 ) -> Result<Collected, Fault> {
-    let Context {
+    let History {
         current,
         previous,
         scope,

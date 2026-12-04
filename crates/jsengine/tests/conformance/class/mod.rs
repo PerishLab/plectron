@@ -4,13 +4,13 @@ mod fields;
 mod inspection;
 mod parent;
 
-use crate::native::Bare;
+use crate::native::Host;
 use jsengine::{Engine, Failure, Invocation, Rejection, Value};
 
 fn evaluate(source: &str) -> Value {
     let mut engine = Engine::default();
     engine
-        .execute(source, &mut Bare)
+        .execute(source, &mut Host)
         .unwrap_or_else(|failure| panic!("{}: {source}", engine.diagnostic(&failure)))
 }
 
@@ -132,23 +132,23 @@ fn rejection() {
         );
     }
     let mut engine = Engine::default();
-    engine.execute("let marker = 0;", &mut Bare).unwrap();
+    engine.execute("let marker = 0;", &mut Host).unwrap();
     assert!(
         engine
             .execute(
                 "marker = 1; class C { constructor() {} constructor() {} }",
-                &mut Bare
+                &mut Host
             )
             .is_err()
     );
     assert_eq!(
-        engine.execute("marker;", &mut Bare).unwrap(),
+        engine.execute("marker;", &mut Host).unwrap(),
         Value::Number(0.0)
     );
-    engine.execute("class C {}", &mut Bare).unwrap();
-    assert!(engine.execute("marker = 1; class C {}", &mut Bare).is_err());
+    engine.execute("class C {}", &mut Host).unwrap();
+    assert!(engine.execute("marker = 1; class C {}", &mut Host).is_err());
     assert_eq!(
-        engine.execute("marker;", &mut Bare).unwrap(),
+        engine.execute("marker;", &mut Host).unwrap(),
         Value::Number(0.0)
     );
 }
@@ -159,11 +159,11 @@ fn host() {
     let class = engine
         .execute(
             "class C { constructor(n) { this.n = n; } value() { return this; } } C;",
-            &mut Bare,
+            &mut Host,
         )
         .unwrap();
     let value = engine
-        .construct(class.clone(), vec![Value::Number(7.0)], &mut Bare)
+        .construct(class.clone(), vec![Value::Number(7.0)], &mut Host)
         .unwrap();
     assert_eq!(engine.get(&value, "n").unwrap(), Value::Number(7.0));
     let method = engine.get(&value, "value").unwrap();
@@ -175,7 +175,7 @@ fn host() {
                     receiver: Value::Number(9.0),
                     arguments: Vec::new()
                 },
-                &mut Bare
+                &mut Host
             )
             .unwrap(),
         Value::Number(9.0)
@@ -188,12 +188,12 @@ fn host() {
                 receiver: value,
                 arguments: Vec::new()
             },
-            &mut Bare
+            &mut Host
         ),
         Err(Failure::Throw(_))
     ));
     assert!(matches!(
-        Engine::default().construct(class, Vec::new(), &mut Bare),
+        Engine::default().construct(class, Vec::new(), &mut Host),
         Err(Failure::Fault(_))
     ));
 }

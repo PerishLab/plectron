@@ -3,16 +3,16 @@ use crate::font::data::Data;
 use crate::shape::coverage::Coverage;
 
 impl Buffer {
-    pub(super) fn context(
+    pub(super) fn sequence(
         &mut self,
         position: usize,
         table: &Subtable<'_>,
-        context: (&Plan<'_>, usize),
+        sequence: (&Plan<'_>, usize),
     ) -> Result<Option<usize>, Problem> {
         let data = table.data;
         match data.word(0)? {
-            3 => self.covered(position, table, context),
-            1 if table.kind == 6 => self.rules(position, table, context),
+            3 => self.covered(position, table, sequence),
+            1 if table.kind == 6 => self.rules(position, table, sequence),
             _ => Err(Problem::Unsupported),
         }
     }
@@ -20,7 +20,7 @@ impl Buffer {
         &mut self,
         position: usize,
         table: &Subtable<'_>,
-        context: (&Plan<'_>, usize),
+        sequence: (&Plan<'_>, usize),
     ) -> Result<Option<usize>, Problem> {
         let data = table.data;
         let mut offset = 2;
@@ -72,14 +72,14 @@ impl Buffer {
         if records.is_none() {
             offset += 2;
         }
-        self.records(data.tail(offset)?, (count, indices), context)?;
+        self.records(data.tail(offset)?, (count, indices), sequence)?;
         Ok(Some(1))
     }
     fn rules(
         &mut self,
         position: usize,
         table: &Subtable<'_>,
-        context: (&Plan<'_>, usize),
+        sequence: (&Plan<'_>, usize),
     ) -> Result<Option<usize>, Problem> {
         let Some(index) = table.coverage.index(self.slots[position].glyph.id) else {
             return Ok(None);
@@ -127,7 +127,7 @@ impl Buffer {
             self.records(
                 data.tail(offset + 2)?,
                 (data.word(offset)?, indices),
-                context,
+                sequence,
             )?;
             return Ok(Some(1));
         }
@@ -167,7 +167,7 @@ impl Buffer {
         &mut self,
         data: Data<'_>,
         matched: (u16, Vec<usize>),
-        context: (&Plan<'_>, usize),
+        sequence: (&Plan<'_>, usize),
     ) -> Result<(), Problem> {
         let (count, indices) = matched;
         let identities: Vec<_> = indices
@@ -179,8 +179,8 @@ impl Buffer {
             let id = *identities.get(index).ok_or(Problem::Malformed)?;
             self.charge(self.slots.len())?;
             if let Some(position) = self.slots.iter().position(|slot| slot.serial == id) {
-                let lookup = context.0.nested(data.word(record * 4 + 2)?)?;
-                self.apply(position, &lookup, (context.0, context.1 + 1))?;
+                let lookup = sequence.0.nested(data.word(record * 4 + 2)?)?;
+                self.apply(position, &lookup, (sequence.0, sequence.1 + 1))?;
             }
         }
         Ok(())

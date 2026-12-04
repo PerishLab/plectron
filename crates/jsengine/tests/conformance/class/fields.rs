@@ -1,5 +1,5 @@
 use super::evaluate;
-use crate::native::Bare;
+use crate::native::Host;
 use jsengine::{Engine, Failure, Value};
 
 #[test]
@@ -39,24 +39,24 @@ fn values() {
 fn properties() {
     let mut engine = Engine::default();
     let value = engine
-        .execute("class C { value; } new C();", &mut Bare)
+        .execute("class C { value; } new C();", &mut Host)
         .unwrap();
     let property = engine.descriptor(&value, "value").unwrap().unwrap();
     assert_eq!(property.value().unwrap(), Value::Undefined);
     assert!(property.writable() == Some(true) && property.enumerable && property.configurable);
-    let class = engine.execute("class A {} A;", &mut Bare).unwrap();
+    let class = engine.execute("class A {} A;", &mut Host).unwrap();
     let prototype = engine.get(&class, "prototype").unwrap();
     engine.set(&prototype, "value", Value::Number(1.0)).unwrap();
     engine.freeze(&prototype).unwrap();
     let value = engine
-        .execute("class B extends A { value = 7; } new B();", &mut Bare)
+        .execute("class B extends A { value = 7; } new B();", &mut Host)
         .unwrap();
     assert_eq!(engine.get(&value, "value").unwrap(), Value::Number(7.0));
     assert_eq!(engine.get(&prototype, "value").unwrap(), Value::Number(1.0));
     let result = engine.object(Default::default()).unwrap();
     engine.freeze(&result).unwrap();
     engine.register("result", result).unwrap();
-    let failure = engine.execute("class P { constructor() { return result; } } class Q extends P { field = 1; } new Q();", &mut Bare).unwrap_err();
+    let failure = engine.execute("class P { constructor() { return result; } } class Q extends P { field = 1; } new Q();", &mut Host).unwrap_err();
     assert!(matches!(failure, Failure::Throw(_)));
     assert!(engine.diagnostic(&failure).0.contains("TypeError"));
 }

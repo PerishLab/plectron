@@ -91,7 +91,7 @@ impl Engine {
                     );
                 }
                 let target = self.promise()?;
-                let reaction = self.handlers(target.clone(), (method, &invocation.arguments));
+                let reaction = Reaction::new(self, target.clone(), method, &invocation.arguments);
                 self.subscribe(&invocation.receiver, reaction)?;
                 Ok(target)
             }
@@ -99,10 +99,9 @@ impl Engine {
     }
 }
 
-impl Engine {
-    fn handlers(&self, target: Value, input: (Method, &[Value])) -> Reaction {
-        let (method, arguments) = input;
-        let callable = |value: Value| self.callable(&value).ok().map(|()| value);
+impl Reaction {
+    fn new(engine: &Engine, target: Value, method: Method, arguments: &[Value]) -> Self {
+        let callable = |value: Value| engine.callable(&value).ok().map(|()| value);
         let first = arguments.first().cloned().and_then(callable);
         if matches!(method, Method::Finally) {
             return match first {

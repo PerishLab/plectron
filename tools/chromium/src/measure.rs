@@ -1,5 +1,5 @@
 use crate::Scenario;
-use crate::process::{TIMEOUT, capture, playwright, readiness, server, system, terminate, text};
+use crate::process::{TIMEOUT, browser, capture, readiness, server, system, terminate, text};
 use plectron_chromium::{Result, artifact, digest, paired, prerequisite, read, summary, write};
 use serde_json::{Map, Value, json};
 use std::fs::{self, File};
@@ -41,7 +41,7 @@ impl Measurement {
         }
         fs::create_dir(output).map_err(|error| format!("{}: {error}", output.display()))?;
         let version =
-            playwright(output).and_then(|mut command| capture(command.arg("--version"), TIMEOUT));
+            browser(output).and_then(|mut command| capture(command.arg("--version"), TIMEOUT));
         prerequisite::record(output, version)?;
         let root = plectron_chromium::repository()?;
         let log = File::create(output.join("serve.log")).map_err(|error| error.to_string())?;
@@ -103,9 +103,9 @@ impl Session<'_> {
         fs::write(&script, source.replace("__CONFIG__", &encoded))
             .map_err(|error| error.to_string())?;
         eprintln!("Starting Chromium {scenario} measurement");
-        self.playwright(&["open".into(), "--browser=chrome".into()])?;
+        self.browser(&["open".into(), "--browser=chrome".into()])?;
         let captured = self.capture(&script, &harness, &config, &scripts);
-        let close = self.playwright(&["close".into()]).map(|_| ());
+        let close = self.browser(&["close".into()]).map(|_| ());
         captured.and(close)
     }
 
@@ -142,7 +142,7 @@ impl Session<'_> {
         let measurement = self.measurement;
         let output = &measurement.output;
         let root = &self.root;
-        let result = self.playwright(&[
+        let result = self.browser(&[
             "run-code".into(),
             format!("--filename={}", script.display()),
         ])?;
@@ -238,9 +238,9 @@ impl Session<'_> {
         Ok(paths)
     }
 
-    fn playwright(&self, args: &[String]) -> Result<String> {
+    fn browser(&self, args: &[String]) -> Result<String> {
         let output = &self.measurement.output;
-        let mut command = playwright(output)?;
+        let mut command = browser(output)?;
         let result = capture(
             command
                 .arg(format!("-s={}", self.name))

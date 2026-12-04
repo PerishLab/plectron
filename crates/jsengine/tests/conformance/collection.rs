@@ -1,13 +1,13 @@
-use super::native::Bare;
+use super::native::Host;
 use jsengine::{Engine, Value};
 
 fn evaluate(source: &str) -> Value {
-    Engine::default().execute(source, &mut Bare).unwrap()
+    Engine::default().execute(source, &mut Host).unwrap()
 }
 
 fn reject(source: &str, note: &str) {
     let mut engine = Engine::default();
-    let failure = engine.execute(source, &mut Bare).unwrap_err();
+    let failure = engine.execute(source, &mut Host).unwrap_err();
     let error = engine.diagnostic(&failure);
     assert!(error.0.contains(note), "{error}");
 }
@@ -113,11 +113,11 @@ fn ordering() {
         Value::Text("bkv4".into())
     );
     let mut engine = Engine::default();
-    engine.execute("let n = 0;", &mut Bare).unwrap();
-    assert!(engine.execute("null.x = (n = 1);", &mut Bare).is_err());
-    assert_eq!(engine.execute("n;", &mut Bare).unwrap(), Value::Number(1.0));
-    assert!(engine.execute("missing = (n = 2);", &mut Bare).is_err());
-    assert_eq!(engine.execute("n;", &mut Bare).unwrap(), Value::Number(2.0));
+    engine.execute("let n = 0;", &mut Host).unwrap();
+    assert!(engine.execute("null.x = (n = 1);", &mut Host).is_err());
+    assert_eq!(engine.execute("n;", &mut Host).unwrap(), Value::Number(1.0));
+    assert!(engine.execute("missing = (n = 2);", &mut Host).is_err());
+    assert_eq!(engine.execute("n;", &mut Host).unwrap(), Value::Number(2.0));
 }
 
 #[test]
@@ -148,7 +148,7 @@ fn iteration() {
 }
 
 #[test]
-fn iteratorprotocol() {
+fn protocol() {
     for source in [
         "const a = [2, 3]; const iterator = a[Symbol.iterator](); iterator[Symbol.iterator]() === iterator && iterator.next().value === 2 && iterator.next().value === 3 && iterator.next().done === true;",
         "const a = [1, 2]; a[Symbol.iterator] = function () { let n = 4; return {next() { n++; return {done: n > 6, value: n}; }}; }; let total = 0; for (const value of a) { total += value; } total === 11;",
@@ -171,7 +171,7 @@ fn iteratorprotocol() {
 }
 
 #[test]
-fn proxyiteration() {
+fn delegation() {
     assert_eq!(
         evaluate(
             "const reads = []; const proxy = new Proxy([1, 2], {get(target, key, receiver) { reads[reads.length] = key; return Reflect.get(target, key, receiver); }}); let total = 0; for (const value of proxy) { total += value; } total === 3 && reads[0] === Symbol.iterator && reads[1] === 'length' && reads[2] === '0' && reads[3] === 'length' && reads[4] === '1' && reads[5] === 'length';"
@@ -266,7 +266,7 @@ fn strictness() {
         "eval = 1;",
     ] {
         assert!(
-            Engine::default().execute(source, &mut Bare).is_err(),
+            Engine::default().execute(source, &mut Host).is_err(),
             "{source}"
         );
     }

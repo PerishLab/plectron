@@ -42,7 +42,7 @@ impl Process {
             publisher: Some(publisher),
         }
     }
-    fn ready(&mut self, generation: u64) {
+    fn acknowledge(&mut self, generation: u64) {
         let report: (u64, u64) = self.control.read(1024, Duration::from_secs(6)).unwrap();
         assert_eq!(report, (generation, generation * 65_536));
     }
@@ -128,7 +128,7 @@ fn generations() {
         assert_eq!(publisher.publish().unwrap(), u64::from(generation));
         assert!(publisher.fill(99).is_err());
         assert_eq!(monitor.snapshot().active, 1);
-        process.ready(u64::from(generation));
+        process.acknowledge(u64::from(generation));
         process.command(if generation == 3 { "finish" } else { "return" });
         process.publisher.as_mut().unwrap().reclaim().unwrap();
     }
@@ -142,7 +142,7 @@ fn death() {
     let mut process = Process::start();
     process.publisher.as_mut().unwrap().fill(1).unwrap();
     process.publisher.as_mut().unwrap().publish().unwrap();
-    process.ready(1);
+    process.acknowledge(1);
     process.command("exit");
     assert!(process.child.wait().unwrap().success());
     let publisher = process.publisher.as_mut().unwrap();
@@ -157,10 +157,10 @@ fn retention() {
     let mut process = Process::start();
     process.publisher.as_mut().unwrap().fill(1).unwrap();
     process.publisher.as_mut().unwrap().publish().unwrap();
-    process.ready(1);
+    process.acknowledge(1);
     drop(process.publisher.take());
     process.command("survive");
-    process.ready(1);
+    process.acknowledge(1);
     assert!(process.child.wait().unwrap().success());
 }
 #[test]
@@ -180,12 +180,12 @@ fn disconnected() {
     let mut process = Process::start();
     process.publisher.as_mut().unwrap().fill(1).unwrap();
     process.publisher.as_mut().unwrap().publish().unwrap();
-    process.ready(1);
+    process.acknowledge(1);
     process.command("disconnect");
     let publisher = process.publisher.as_mut().unwrap();
     assert!(publisher.reclaim().is_err());
     assert!(publisher.fill(2).is_err());
     process.command("check");
-    process.ready(1);
+    process.acknowledge(1);
     assert!(process.child.wait().unwrap().success());
 }

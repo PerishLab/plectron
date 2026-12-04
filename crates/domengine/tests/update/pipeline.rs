@@ -3,7 +3,7 @@ use domengine::{
     Capture, Constraints, Document, Extent, Input, Layout, Pipeline, Sheet, html, style::Resolver,
 };
 use fixtures::Text;
-use shared::cache::{Command, Manager};
+use shared::cache::{Command, Registry};
 
 #[test]
 fn measurement() {
@@ -16,7 +16,7 @@ fn measurement() {
     let expected = Layout::build(&input, constraints, &Text).unwrap();
     let config = config::Store::default();
     let mut engine =
-        Pipeline::configured(Text, &shared::cache::Manager::default(), config.clone()).unwrap();
+        Pipeline::configured(Text, &shared::cache::Registry::default(), config.clone()).unwrap();
     let mut trace = pipeline::Trace::default();
     for retained in [0, 1] {
         let layout = engine.observe(&input, constraints, &mut trace).unwrap();
@@ -47,15 +47,15 @@ fn measurement() {
 }
 
 #[test]
-fn workset() {
+fn computations() {
     let rows = (0..140)
         .map(|index| format!("<p id='row{index}'>row {index}</p>"))
         .collect::<String>();
     let mut document = html::parse(&format!("<div>{rows}</div>")).unwrap();
-    let manager = Manager::default();
+    let registry = Registry::default();
     let sheet = Sheet::default();
-    let mut capture = Capture::new(Resolver::managed(sheet.clone(), &manager).unwrap());
-    let mut engine = Pipeline::managed(Text, &manager).unwrap();
+    let mut capture = Capture::new(Resolver::managed(sheet.clone(), &registry).unwrap());
+    let mut engine = Pipeline::managed(Text, &registry).unwrap();
     let constraints = Constraints::viewport(Extent {
         width: 128,
         height: 128,
@@ -63,8 +63,8 @@ fn workset() {
     capture
         .update(&document, |input| engine.build(input, constraints))
         .unwrap();
-    for cache in manager.inspect() {
-        manager.command(cache.id, Command::Clear).unwrap();
+    for cache in registry.inspect() {
+        registry.command(cache.id, Command::Clear).unwrap();
     }
     let last = document.find("row139").unwrap();
     let text = document.entry(last).unwrap().children[0];
@@ -101,7 +101,7 @@ fn workset() {
 }
 
 #[test]
-fn impactwork() {
+fn invalidation() {
     let mut test = Harness::new(
         "<div id='root'><p id='first'>A</p><p id='second'>B</p></div>",
         "",
@@ -167,10 +167,10 @@ fn projection() {
         "layout.fragments",
         serde_json::to_value(shared::cache::Policy::bounded(0, 0)).unwrap(),
     );
-    test.pipeline = Pipeline::configured(Text, &test.manager, config).unwrap();
+    test.pipeline = Pipeline::configured(Text, &test.registry, config).unwrap();
     let first = test.check();
     let root = test.document.find("root").unwrap();
-    let firstnode = test.document.find("first").unwrap();
+    let earliest = test.document.find("first").unwrap();
     let a = test.document.find("a").unwrap();
     let b = test.document.find("b").unwrap();
     let aid = first.tree().source(a).next().unwrap().id;
@@ -188,7 +188,7 @@ fn projection() {
     assert!(styled.snapshot().delta().changed().is_empty());
 
     test.document
-        .replace(firstnode, "A line long enough to wrap across the viewport")
+        .replace(earliest, "A line long enough to wrap across the viewport")
         .unwrap();
     let relocated = test.check();
     assert!(relocated.delta().relocated().contains(&aid));
@@ -208,24 +208,24 @@ fn projection() {
 #[test]
 fn scaling() {
     for scale in [64, 512, 4096] {
-        scalecheck(scale);
+        compare(scale);
     }
 }
 
-fn scalecheck(scale: usize) {
+fn compare(scale: usize) {
     let rows = (scale - 4) / 2;
-    let mut document = scaledoc(rows);
-    let manager = Manager::default();
+    let mut document = document(rows);
+    let registry = Registry::default();
     let sheet = Sheet::default();
-    let mut capture = Capture::new(Resolver::managed(sheet, &manager).unwrap());
+    let mut capture = Capture::new(Resolver::managed(sheet, &registry).unwrap());
     let config = config::Store::default();
     config.set("layout.impact", true.into());
-    let mut pipeline = Pipeline::configured(Text, &manager, config).unwrap();
+    let mut pipeline = Pipeline::configured(Text, &registry, config).unwrap();
 
-    let first = scalebuild(&document, &mut capture, &mut pipeline);
+    let first = measure(&document, &mut capture, &mut pipeline);
     let nodes = first.tree().nodes().len();
     let edges = first.tree().edges().len();
-    let idle = scalebuild(&document, &mut capture, &mut pipeline);
+    let idle = measure(&document, &mut capture, &mut pipeline);
     assert_eq!(idle.snapshot().collection().visited, 0);
     assert_eq!(idle.snapshot().collection().reused, nodes);
     let impact = idle.snapshot().impact().unwrap().survey();
@@ -247,7 +247,7 @@ fn scalecheck(scale: usize) {
             "changed content long enough to wrap across the viewport",
         )
         .unwrap();
-    let changed = scalebuild(&document, &mut capture, &mut pipeline);
+    let changed = measure(&document, &mut capture, &mut pipeline);
     assert_eq!(changed.snapshot().collection().visited, nodes);
     assert_eq!(changed.snapshot().collection().reused, 0);
     let impact = changed.snapshot().impact().unwrap();
@@ -259,7 +259,7 @@ fn scalecheck(scale: usize) {
 
     let root = document.find("root").unwrap();
     document.append(root, row).unwrap();
-    let structured = scalebuild(&document, &mut capture, &mut pipeline);
+    let structured = measure(&document, &mut capture, &mut pipeline);
     assert_eq!(structured.tree().nodes().len(), nodes);
     assert!(!structured.tree().delta().reordered().is_empty());
     assert!(!structured.delta().reordered().is_empty());
@@ -268,7 +268,7 @@ fn scalecheck(scale: usize) {
     assert!(impact.missed().is_empty());
 }
 
-fn scaledoc(count: usize) -> Document {
+fn document(count: usize) -> Document {
     let mut document = Document::default();
     let root = document.element("div").unwrap();
     document.attribute(root, "id", "root").unwrap();
@@ -284,7 +284,7 @@ fn scaledoc(count: usize) -> Document {
     document
 }
 
-fn scalebuild(document: &Document, capture: &mut Capture, pipeline: &mut Pipeline<Text>) -> Layout {
+fn measure(document: &Document, capture: &mut Capture, pipeline: &mut Pipeline<Text>) -> Layout {
     capture
         .update(document, |input| {
             pipeline.build(

@@ -9,7 +9,7 @@ fn pages() {
     let config = config::Store::default();
     config.set("layout.pages", 16.into());
     let mut pipeline =
-        Pipeline::configured(Text, &shared::cache::Manager::default(), config.clone()).unwrap();
+        Pipeline::configured(Text, &shared::cache::Registry::default(), config.clone()).unwrap();
     let layout = pipeline.build(&input, constraints(128)).unwrap();
     assert_eq!(layout.snapshot().residency().width, 16);
     config.set("layout.pages", 0.into());
@@ -28,15 +28,15 @@ fn bounded() {
     let config = config::Store::default();
     config.set("layout.admission", usize::MAX.into());
     config.set("layout.recurrence", 0.into());
-    let manager = shared::cache::Manager::default();
-    let mut pipeline = Pipeline::configured(Text, &manager, config).unwrap();
-    let id = manager
+    let registry = shared::cache::Registry::default();
+    let mut pipeline = Pipeline::configured(Text, &registry, config).unwrap();
+    let id = registry
         .inspect()
         .iter()
         .find(|cache| cache.name == "geometry")
         .unwrap()
         .id;
-    manager
+    registry
         .command(
             id,
             shared::cache::Command::Configure {
@@ -102,20 +102,20 @@ fn compare(
 
 #[test]
 fn admission() {
-    use shared::cache::{Command, Manager};
-    let manager = Manager::default();
+    use shared::cache::{Command, Registry};
+    let registry = Registry::default();
     let config = config::Store::default();
     config.set("layout.recurrence", 0.into());
-    let mut pipeline = Pipeline::configured(Text, &manager, config).unwrap();
+    let mut pipeline = Pipeline::configured(Text, &registry, config).unwrap();
     let document = html::parse("<p>ABC</p>").unwrap();
-    let caches = manager.inspect();
+    let caches = registry.inspect();
     let cache = caches
         .iter()
         .find(|cache| cache.name == "geometry")
         .unwrap();
     let mut policy = cache.target;
     policy.read = false;
-    manager
+    registry
         .command(cache.id, Command::Configure { policy })
         .unwrap();
     check(&document, &mut pipeline, 128);
@@ -124,7 +124,7 @@ fn admission() {
     let work = pipeline.inspect().charged;
     policy.read = true;
     policy.write = false;
-    manager
+    registry
         .command(cache.id, Command::Configure { policy })
         .unwrap();
     check(&document, &mut pipeline, 128);
@@ -138,8 +138,8 @@ fn recurrence() {
     let value = document.find("value").unwrap();
     let config = config::Store::default();
     config.set("layout.recurrence", 1.into());
-    let manager = shared::cache::Manager::default();
-    let mut pipeline = Pipeline::configured(Text, &manager, config).unwrap();
+    let registry = shared::cache::Registry::default();
+    let mut pipeline = Pipeline::configured(Text, &registry, config).unwrap();
     for index in 0..4 {
         document
             .attribute(value, "style", &format!("height: {index}px"))
@@ -147,7 +147,7 @@ fn recurrence() {
         check(&document, &mut pipeline, 128);
     }
     assert!(pipeline.inspect().screened > 0);
-    assert_eq!(pipeline.inspect().screenmax, 1);
+    assert_eq!(pipeline.inspect().heaviest, 1);
 }
 
 #[test]
@@ -155,8 +155,8 @@ fn shaping() {
     let document = html::parse("<p>A</p>").unwrap();
     let config = config::Store::default();
     config.set("layout.recurrence", usize::MAX.into());
-    let manager = shared::cache::Manager::default();
-    let mut pipeline = Pipeline::configured(Text, &manager, config).unwrap();
+    let registry = shared::cache::Registry::default();
+    let mut pipeline = Pipeline::configured(Text, &registry, config).unwrap();
     check(&document, &mut pipeline, 128);
     assert!(pipeline.inspect().screened > 0);
     assert!(pipeline.inspect().entries > 0);
@@ -177,8 +177,8 @@ fn window() {
         let config = config::Store::default();
         config.set("layout.retention", false.into());
         config.set("layout.window", capacity.into());
-        let manager = shared::cache::Manager::default();
-        let mut pipeline = Pipeline::configured(Text, &manager, config).unwrap();
+        let registry = shared::cache::Registry::default();
+        let mut pipeline = Pipeline::configured(Text, &registry, config).unwrap();
         let layout = pipeline.build(&input, constraints(128)).unwrap();
         (layout, pipeline.inspect())
     };
@@ -187,7 +187,7 @@ fn window() {
     assert_eq!(candidate.extent(), baseline.extent());
     assert_eq!(candidate.fragments(), baseline.fragments());
     assert!(windowed.windowed > 0);
-    assert!(windowed.windowpeak > 0);
+    assert!(windowed.occupancy > 0);
     assert!(windowed.operations.blocks < plain.operations.blocks);
 }
 
@@ -205,8 +205,8 @@ fn transient() {
         config.set("layout.admission", 1.into());
         config.set("layout.recurrence", 0.into());
         config.set("layout.window", capacity.into());
-        let manager = shared::cache::Manager::default();
-        let mut pipeline = Pipeline::configured(Text, &manager, config).unwrap();
+        let registry = shared::cache::Registry::default();
+        let mut pipeline = Pipeline::configured(Text, &registry, config).unwrap();
         let layout = pipeline.build(&input, constraints(128)).unwrap();
         (layout, pipeline.inspect())
     };
@@ -215,7 +215,7 @@ fn transient() {
     assert_eq!(candidate.fragments(), baseline.fragments());
     assert!(windowed.bypassed > 0);
     assert!(windowed.windowed > 0);
-    assert!(windowed.windowbytes > 0);
+    assert!(windowed.residency > 0);
     assert!(windowed.operations.blocks < plain.operations.blocks);
     assert_eq!(windowed.entries, plain.entries);
     assert_eq!(windowed.bytes, plain.bytes);
@@ -225,8 +225,8 @@ fn transient() {
 fn hierarchy() {
     let document = html::parse(&format!("<div>{}</div>", "<p>ABC</p>".repeat(50))).unwrap();
     let config = config::Store::default();
-    let manager = shared::cache::Manager::default();
-    let mut pipeline = Pipeline::configured(Text, &manager, config.clone()).unwrap();
+    let registry = shared::cache::Registry::default();
+    let mut pipeline = Pipeline::configured(Text, &registry, config.clone()).unwrap();
     check(&document, &mut pipeline, 128);
     check(&document, &mut pipeline, 128);
     assert_eq!(pipeline.inspect().computed, 2);

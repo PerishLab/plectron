@@ -17,7 +17,7 @@ struct Outcome {
     image: Image,
 }
 
-struct Context<'a> {
+struct Measurement<'a> {
     scenario: &'a str,
     policy: &'a str,
     delay: u64,
@@ -60,7 +60,7 @@ fn serial(entry: &str) -> Result<Report> {
     let expected = Cpu.submit(&pass).map_err(error)?;
     let maximum = super::super::rendering::difference(&actual, &expected);
     Ok(report(
-        Context {
+        Measurement {
             scenario: entry,
             policy: "serial",
             delay: 0,
@@ -90,7 +90,7 @@ fn cpu(entry: &str) -> Result<Report> {
     let image = Cpu.submit(&pass).map_err(error)?;
     let finish = elapsed(epoch);
     Ok(report(
-        Context {
+        Measurement {
             scenario: entry,
             policy: "cpu",
             delay: 0,
@@ -184,7 +184,7 @@ fn parallel(name: &str, policy: &str, delay: Option<u64>) -> Result<Report> {
         }
     };
     Ok(report(
-        Context {
+        Measurement {
             scenario: name,
             policy,
             delay: delay.unwrap_or(0),
@@ -227,7 +227,7 @@ pub(super) fn prepare(name: &str) -> Result<(Pass, u64, u64)> {
     Ok((pass, content, preparation))
 }
 
-fn report(context: Context<'_>, selection: Selection) -> Report {
+fn report(context: Measurement<'_>, selection: Selection) -> Report {
     let selected = match selection.winner {
         "metal" => {
             selection
