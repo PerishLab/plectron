@@ -1,548 +1,115 @@
 # Plectron
 
-Read the canonical [PerishLab delivery governance](https://github.com/PerishLab/.github/blob/main/GOVERNANCE.md)
-at work start and again before delivery or Issue closure.
+开始工作前以及交付或关闭 Issue 前，须阅读规范的 [PerishLab 交付治理](https://github.com/PerishLab/.github/blob/main/GOVERNANCE.md)。
 
-## Purpose
+## Question
 
-Plectron is an executable architecture specification for a modern application UI
-runtime and its engineering suite. It absorbs the proven shapes of the Web model,
-backed by the smallest working implementation that challenges their boundaries. It is
-not the seed of a production Electron replacement or a bid for general browser
-compatibility. Rough toy internals are acceptable; unclear boundaries are not. A real
-window and script-driven interaction belong to the model's minimum useful expression.
+Plectron 是现代应用界面运行时及其工程套件的**可执行架构规范**：如何吸收 Web 模型中经过验证的架构形态，并以足以检验各层边界的最小可运行实现（含真实窗口与脚本驱动交互）来验证这些边界，而非走向通用浏览器兼容或生产级 Electron 替代品。
 
-Electron, Blink and other engines are mentors for semantics and design tradeoffs,
-not blanket compatibility obligations. test262 inspires executable conformance.
-Existing code has no compatibility privilege, and incidental toy behavior must not
-silently become normative. Agent-assisted implementation serves model iteration.
+能力准入的基本单位是**成熟架构形态**，而非标准特性清单：
+- 具备稳定数据表示、显式所有权与生命周期、局部失败或缺失语义，以及能削减跨层知识的组合边界。
+- 支持增量计算，或能解释多类真实应用场景而不依赖历史兼容行为（如约束到片段、定位字形、不可变场景、逻辑隔离到放置、传输无关请求/响应）。
+- Electron、Blink 等引擎仅作语义与设计权衡参考，test262 启发可执行一致性；当标准、成熟引擎与邻近系统收敛，或聚焦实验在本模型确立上述性质时方视为成熟。存疑候选保持隔离在示例或实验中，讨论语义成本前不纳入核心。
 
-## Source of truth
+## Responsibility
 
-Types, traits, executable state transitions and conformance cases define behavior.
-Change affected contracts, implementations and cases together. This file is the
-repository's only maintained unstructured guidance: keep durable intent, architectural
-constraints and working conventions here. Do not accumulate iteration logs, benchmark
-results, completed-work lists or transient next steps here. Do not add separate
-architecture documents, READMEs or prose specifications in source comments.
+- **单一语义真源**：类型、trait、可执行状态迁移与一致性用例共同定义行为；受影响的契约、实现与用例须同步变更。
+- **能力状态区分**：编译通过不代表行为成立，须严格区分缺失（absent）、显式排除（excluded）、支持子集（supported subset）与已验证能力（verified），以可执行能力画像与测试为准，不维护独立散文能力清单。
+- **文档与注释边界**：`AGENTS.md` 是仓库唯一维护的非结构化指导文档，仅记录持久意图、架构约束与工作约定，不累积迭代日志、基准结果、已完成清单或临时下一步，也不新增独立架构文档、README 或源码散文规范。
+- **唯一源码注释例外**：在 `plumb.toml` 既有 `[ectropy]` 边界内，紧邻已审计原生 FFI 调用或跨线程传递实现（Metal、D3D12、`machine`、`ipcengine`、`observe`、原生平台适配层）的局部 `SAFETY` 说明。采纳上游具体行为时必须保留来源与修订版本。
+- **证据与性能纪律**：使用正交应用场景（`apps/*`）评估通用收益与回归，区分热重复工作与新进程启动（新进程不等同冷 OS 或驱动缓存），完整记录负载、配置、资产、构建模式、可执行指纹、样本数与观测端点；布局基准额外记录图形状、阶段耗时、存储驻留与拷贝流量。
+- **性能域对比约束**：基准划定所选 UI 运行时性能域，按应用相关性与正交负载维度扩展而非按浏览器特性计数；既有性能域内每一项对比动作相对匹配的 Chromium 参考须保持绝对优势，不以平均值掩盖单项退化，也不按场景身份做特化优化。保留负面与未决结果，原始证据存入独立输出目录，绝不覆盖失败运行或将历史测试重新解读为新验证。
+- **工作节奏**：优先推进跨 JS、CSS、排版、渲染、资源或隔离边界的实质性能力批次，避免对最新机制做低回报微调或模糊所有权的强行抽象；开发期跑聚焦检查，交付边界集中执行全量与 GPU 验证；视觉声明须审视真实截图；通过现有控制接口关闭自有进程，不遗留挂起的后台实验。
 
-The sole source-comment exception is a local SAFETY explanation immediately adjacent
-to an audited native FFI call or thread-transfer implementation in the Metal, machine,
-IPC, observation or native platform adapter, within the existing ectropy boundaries. References and evidence must
-retain their source and revision when adopting concrete upstream behavior.
+## Invariants
 
-A compiling interface is not proof of behavior. Keep absent, excluded, supported
-subset and verified capability distinct. Consult executable capability profiles and
-tests instead of preserving an independently maintained prose implementation inventory.
+### 运行时、隔离与生命周期
 
-## Architectural boundaries
+- **引擎无关组合**：JS Runtime = JS engine + addons（Node 加平台能力为目标现实路线，QuickJS 展示另一选择，toy 不依赖 Node 或 Chromium）。
+- **主机注册表与包门面**：Addon 将命名能力发布到单个冻结主机注册表，挂载为 `Symbol` 内置对象的普通 `Symbol.plectron` 键（沿用 `Symbol.iterator` 的引擎自持身份与属性语义，不引入符号注册表、全局对象或字符串键）；`@plectron/engine` 拥有面向应用的命名与组合，应用源码从该包导入能力而非依赖环境全局，测试演练该门面。应用场景在运行时经项目转译器加载，不把 `apps/` 源码内嵌进测试二进制。
+- **所有权与逻辑隔离**：运行时构造不分配进程身份，也不裁定能力组合策略。分离控制与渲染运行时后，对象、闭包与原生句柄不可跨越引擎所有权边界，消息仅承载拷贝值或显式资源引用，不共享 JS 堆对象。渲染单元封顶渲染侧权限，控制与渲染仅经公开协议交互；逻辑隔离不强制规定 OS 进程布局。实现状态保持私有，Rust 所有权不得替代其他语言可复现的可观测语义。
+- **跨边界可达性与资源回收**：跨运行时调用持有的 JS 值须显式 root；Addon 向 JS 报告自身 roots 与引用边，仅维持对象身份的缓存不构成 root。已连接文档树存活，游离树由可达 JS 包装器或宿主引用维持存活；DOM 监听器随所属节点或显式订阅作用域存活。JS 与 DOM 可用独立 arena，但可达性必须跨边界并回收不可达环；原生资源显式释放，绝不依赖 JS finalizer。
 
-The runtime role is independent of engine choice: JS Runtime = JS engine + addons.
-Node plus platform capabilities is an intended real-world route; QuickJS illustrates
-another choice. Neither Node nor Chromium is a dependency requirement for the toy.
-An addon publishes named capabilities into one frozen host registry. The JavaScript
-package `@plectron/engine` owns their application-facing names and composition; application
-source imports capabilities from that package instead of depending on ambient globals.
-Runtime construction does not assign a process identity or decide which capabilities may
-be composed together. When a composition uses separate control and rendering runtimes,
-objects, closures and native handles cannot cross their engine ownership boundary.
-Messages carry copied values or explicit resource references, not shared JS heap objects.
-The host registry is installed as an ordinary `Symbol.plectron` keyed property on the
-`Symbol` intrinsic and consumed by `@plectron/engine`; tests exercise the package facade.
-The symbol follows the same engine-owned identity and property semantics as
-`Symbol.iterator`; it introduces no symbol registry, global-object or string-key mechanism.
-Application scenarios load files
-through the project translator at runtime rather than embedding `apps/` source into test
-binaries.
-JS values held across runtime calls require explicit roots. Addons report their own
-roots and edges back into JS; caches that merely preserve object identity do not
-create roots. A connected document tree is live, while a detached tree remains live
-through reachable JS wrappers or host references. DOM listeners retain callbacks for
-as long as their owning node or explicit subscription scope remains live. JS and DOM
-may use separate arenas, but reachability must cross their boundary and collect
-unreachable cycles. Native resources continue to use explicit release.
+### 几何、布局、滚动与显式隔离
 
-The rendering unit caps rendering-side authority. Control and rendering interact only
-through exposed protocols. Logical isolation does not prescribe an OS process layout.
-Keep implementation state private; Rust ownership helps implement contracts but does
-not replace observable semantics that another language could reproduce.
+- **数据与身份分层**：边界优先稳定数据表示与显式状态所有权（约束与片段、定位字形、不可变场景、视觉状态、已准备图形资源）；DOM 身份、布局身份与视觉身份严格分离。输入、渲染与资源使用绑定至对应已发布或已确认快照，旧不可变帧必须保留解释自身所需的资源。
+- **平台无关几何计算**：`geoengine` 独立于 DOM、图形与平台状态，采用有符号平台无关逻辑单位（设备缩放与像素对齐留给下游），公开请求自持输入以便在调用方与工作线程间无语义变化地迁移；语义操作仅在构成可独立失效、可复用或可观测计算时获得身份。
+- **不透明 `Stamp` 与质量身份**：发布态携带不透明 `Stamp`，等价内容跨重算、页拷贝与拓扑槽重映射保持不变，变更内容获新身份；几何质量（`estimated`、`measured`、`stale`）属于发布内容身份（即便数值边界相等），下游复用消费该身份而非生产者对象地址。
+- **拓扑、签名与流计算**：`geoengine` 基于状态边界、附件与子 `Stamp` 派生原点无关内容签名（0/1 子项内联，更宽节点局部切片分配），验证父流一致并维护稳定后序，暴露图深度、波宽与扇出；`flex` 分布与块流接收 DOM 规范化后的数值请求并返回摆放、自然尺寸与溢出（DOM 保留 CSS 解释与依赖子项测量）。
+- **变更计划与存储策略**：变更计划分离受影响计算与发布连通测量树所需祖先闭包（containment 可止回流但不止发布，测量失效域不等同安全内容身份闭包）。分页几何存储报告逻辑/自有/共享驻留与发布拷贝流量，页宽由消费者基于负载证据选择。
+- **附件侧表与复现筛选**：附件仅持稳定身份，负载留在生产方侧表并由 DOM 测量代固定至快照发布；已发布快照独立于缓存驻留保有自有负载侧表，缓存缺失有界注册表负载视作未命中。复现筛选（victim window）按内容寻址、仅限当前测量边界且不计入持久驻留（低于准入上限首击晋升，超上限需二次等值请求才入窗且永不晋升）。DOM `Layout` 持有测量代并弱索引测量节点，投影分支仅持 `Stamp` 与紧凑事实签名，不滞留测量树。
+- **显式布局隔离**：要求外部确定宽度、确定高度或 `contain-intrinsic-height: auto <length>` 估算以及绘制裁剪；内在估算参与外层流但不约束受需内容测量。布局管线按 DOM 身份、内容指纹与宽度记忆边界几何（新建 `estimated`，未变记忆壳 `measured`，内容或约束变更保留旧几何为 `stale` 直至视口需求重测）；缓存复用在各隔离壳校验期望质量，失配仅使含该壳的缓存路径失效而不破坏无关兄弟复用；记忆几何共享有界缓存策略，驱逐回退至声明估算且不改变最终实测结果。
+- **延迟内部与需求传播**：延迟内部在布局中保持表示且源变更跨越缓存驱逐存活；视觉需求经请求进入内容计算，含已请求但未解析内部的帧禁止提交；聚焦节点及其祖先路径独立于视觉相交持续受需；内容基于不可变布局几何与 Display 实时视觉态推导相关隔离边界，默认含半视口逻辑 overscan。禁止向应用暴露同步 CSSOM 布局度量（如 `scrollTop`、`scrollHeight`、`clientHeight`）。
+- **视觉滚动与日志投影**：视觉滚动可独立于内容执行推进。Display 拥有实时滚动偏移并执行内容发布的标签无关控制器策略（单租约写入，用户移动暂停/恢复显式边缘跟随，参考组件与普通元素共用同一公开控制器）。Display 从场景范围投影版本化滚动状态，初始订阅重放、偏移变更与纯范围变更带显式原因进入每空间有序日志，渲染机会合并状态并在内容渲染前异步派发不可变事实给已订阅节点（未观测状态供诊断但不消费内容邮箱）。稳定场景/布局/视口源增量更新偏移，相同刷新不构成投影；视觉专用视口更新仅记录当前视觉态而不重复发布相同内容快照，延迟需求变更则恢复常规发布。
+- **锚点重基**：用户移动暂停边缘跟随时，布局替换按 DOM 身份与局部几何保留首个可见直接子项；缺失锚点依次取后继与前驱直接子项并保留各自视口内边距，无语义候选时保留偏移并做常规范围钳制，成功重基以显式锚点原因记入滚动日志。
 
-Runtime crates live under `crates/`; development tooling lives under `tools/`.
-Dependencies point from application composition toward engines, never in reverse.
-Preserve the following ownership boundaries rather than duplicating their authority:
+### 图形执行、呈现与异步动画
 
-- `jsengine` owns language execution; `jsruntime` composes it with addons.
-- `domengine` owns document state, CSSOM and capture of geometry and paint facts.
-- `geoengine` owns platform-independent geometry identity, closed topology facts,
-  change planning, immutable generations and geometric computation. Its public requests
-  own their inputs so execution may move between the caller and engine workers without
-  changing semantics. Geometry uses signed platform-independent logical units; device
-  scale and pixel snapping remain downstream. Semantic operations acquire identity only
-  when they form an independently invalidated, reusable or observable computation. Published
-  states carry an opaque `Stamp`; geoengine preserves it for equivalent published content across
-  recomputation, page copies and topology slot remaps, while changed content receives a fresh
-  identity. Geometry quality (`estimated`, `measured` or `stale`) is part of published content
-  identity even when numeric bounds remain equal. Downstream reuse consumes this identity instead
-  of producer object addresses. Geoengine derives immutable,
-  origin-independent content signatures from state bounds, attachments and child stamps for
-  equivalence checks. Flex distribution receives normalized numeric inputs from DOM and is a
-  geoengine computation. Block flow receives an owned request of normalized child bounds and
-  returns placements, natural size and overflow; DOM retains CSS interpretation and dependent
-  child measurement. Geoengine does not depend on DOM,
-  graphics or platform state. Geometry facts validate parent-flow agreement and own a stable
-  postorder. Signatures inline zero or one child stamp and allocate a local slice for wider
-  nodes. Change plans expose affected computations separately from the ancestor closure required
-  to publish a connected measurement tree; containment may stop reflow but not publication. A
-  measurement invalidation scope is not automatically a safe content-identity closure
-  where layout isolation stops propagation. Facts expose graph depth, wave width and
-  fanout so scheduling potential is observable before concurrency is introduced. Paged
-  geometry stores report logical, owned and shared residency plus publication copy
-  traffic; page width is consumer policy and must be selected from workload evidence.
-  Geometry attachments carry stable
-  identity without carrying their payload; producers retain payloads in side tables and
-  consumers resolve them at their composition boundary. DOM measurement generations pin
-  resolved payloads until snapshot publication. Geometry caches retain attachment identities;
-  a missing bounded-registry payload is a cache miss, while published snapshots retain their
-  own payload side table independently of cache residency. Recurrence screening may place cheap
-  rejected geometry in a bounded, content-addressed victim window for the current measurement.
-  Its first hit promotes the entry to the persistent cache. Geometry above the persistent
-  admission limit enters that window only after a second equal request and never promotes. The
-  window reports peak entries and bytes, never contributes persistent residency and clears at the
-  measurement boundary. A DOM `Layout` owns its measurement
-  generation, which indexes measurement nodes weakly for cache reuse. Published snapshots contain
-  geoengine facts, DOM materials and attachment bindings without retaining measurement nodes.
-  Projection branches retain geometry stamps and compact fact signatures, so keeping a projection
-  alive does not retain the measurement tree.
-- `textengine` owns font resources, shaping and design-coordinate outlines, independent
-  of DOM, graphics APIs and platform font handles.
-- `graphics::shared` owns immutable scenes, visual snapshots, preparation and
-  submission contracts, including the CPU reference. `graphics::metal` implements the
-  native GPU boundary and configures its drawable layer directly; platform adapters
-  attach that layer to their native view tree. Do not replace that learning surface
-  with an opaque graphics framework. Compute executor selection and physical presentation
-  are independent decisions. A scheduler may overlap executor initialization with content
-  construction and may dispatch the same immutable prepared work to another executor after
-  an explicit deadline. The first valid result for a visual generation wins; late work is
-  retired without rebuilding DOM, layout or scene state. Fixed fallback thresholds require
-  workload evidence, and executor completion does not imply surface readiness or visibility.
-  On macOS the compute executor creates and retains its Metal device, queue and mutable
-  residency state on one worker thread. Only completed immutable work crosses to a surface;
-  AppKit view access and `CAMetalLayer` creation, attachment and removal stay on the main thread.
-  Its bounded mailbox admits multiple submissions before completion callbacks retire work;
-  do not serialize admission by waiting for each command buffer inside the executor.
-  On Linux the CPU reference rasterizes on one compute worker thread off the X11 event
-  loop: `draw` returns pending and each window keeps at most one raster job. A result
-  rendered for a superseded device output is retired and the frame resubmitted with the
-  newest output; a frame superseded before production reports a failed receipt. The loop
-  thread uploads the finished image into a window-depth pixmap (`ShmPutImage`, or `PutImage`
-  without MIT-SHM), hands it to the server with `PresentPixmap` under a per-window serial and
-  reports the frame through `completed()`, with `produced` taken once the server accepted
-  the request. Without the Present extension, or after a failed `PresentPixmap`, the image is
-  blitted straight to the window and no visibility is reported. `visible()` reports a frame
-  when its `PresentCompleteNotify` (pixmap kind) arrives while the window is mapped and its
-  `ust` is a usable host-monotonic time; a skipped presentation (a later one superseded it),
-  an unusable `ust` or an unmapped window reports nothing and nothing is retried. This is
-  the X server's presentation account: physical only on a real display, and a simulated
-  vblank under Xvfb.
-- `platform::shared` owns native-neutral window identity, device input, focus and
-  display port protocols. Port errors remain generic so application composition chooses
-  its public error model. This layer does not depend on DOM or Web semantics; Plectron
-  converts those facts at its composition boundary. `platform::macos` owns the concrete
-  AppKit window adapter, text input bridge and native surface attachment. Add
-  other platform modules only with their first concrete implementation.
-- `webengine` composes one URL-bound content instance and its rendering runtime.
-- `ipcengine` owns communication protocols, channel lifecycle and transport adapters.
-  Control messages, file/resource delivery and native shared channels retain distinct
-  contracts according to their ownership and lifetime requirements.
-- `config` distributes opaque values. Consumers decide whether and when to consume,
-  interpret or reject them. Storage success is not consumer acknowledgement; do not
-  add central validation, rollback or reliability requirements without a concrete need.
-- `shared` holds engine-independent contracts and resources; `grammar` owns reusable
-  matching work. Grammar DSLs remove lexer/parser repetition without claiming to
-  replace semantic parsing or complex handwritten backends.
-- `observe` owns diagnostic sessions, correlated intervals, clock observations and native
-  profiling adapters. Engines expose boundaries; recording never owns execution or
-  resource lifetime. Disabled observation is transparent; dropped and incomplete data
-  remain explicit. Cross-thread context propagation is explicit.
-- `pipeline` owns static typed node composition and execution observation. Engine-owned
-  nodes retain their algorithms, admission strategies and result ownership. Composition
-  determines execution and topology together; transparent nodes call existing work
-  directly. Repeated subgraphs have their own observation scope, and submission remains
-  distinct from completion polling.
-- `lib` composes application control, platform resources and content; `cli` owns the
-  application event loop and debugger entrypoint. Input, display and diagnostic output are
-  distinct platform ports even when one native adapter implements all three. Native
-  input publishes device facts; hit testing, pointer transitions, focus and activation
-  remain Plectron semantics. Deterministic virtual sources exercise that same path in
-  ordinary tests. Routine verification keeps native processes windowless and exercises
-  Metal through offscreen devices or unattached layers. Native windows are reserved for
-  attachment and presentation changes; physical focus is reserved for AppKit event and
-  text-input bridge changes or cross-boundary diagnosis. Native window operations stay
-  on their owning thread, and native resource
-  reclamation does not depend on a JS finalizer. Add an audio port with its first
-  concrete audio model rather than preserving an empty speculative interface.
+- **计算与呈现解耦**：计算执行器选择与物理呈现独立。调度器可重叠执行器初始化与内容构建，并可在显式截止期后将同一不可变已准备作业派发给另一执行器；同一视觉代首个有效结果胜出，迟到作业退休而不重建 DOM、布局或场景。固定回退阈值须有负载证据，执行器完成不代表表面就绪或物理可见。
+- **macOS Metal 边界**：计算执行器在单工作线程创建并持有 Metal 设备、队列与可变驻留状态，仅已完成的不可变结果跨向表面；AppKit 视图访问与 `CAMetalLayer` 创建、附着与移除留在主线程；有界邮箱允许在完成回调退休作业前接纳多份提交，禁止在执行器内逐个等待命令缓冲区而串行化准入。
+- **Linux X11 CPU/Present 边界**：CPU 参考在 X11 事件循环外的单计算工作线程光栅化：`draw` 返回 pending，每窗至多保留一个光栅作业；针对过时设备输出的结果退休并按最新输出重交，生产前被取代报告失败回执。事件循环线程将成品上传至窗深 pixmap（`ShmPutImage`，无 MIT-SHM 退回 `PutImage`），按每窗序号以 `PresentPixmap` 交给服务器并在服务器接受后记录 `produced` 经 `completed()` 报告；无 Present 扩展或 `PresentPixmap` 失败则直拷窗口且不报告可见性。`visible()` 仅在窗口已映射且 `PresentCompleteNotify`（pixmap 类）携带可用宿主单调 `ust` 时报告；被跳过、不可用 `ust` 或未映射均不报告且不重试（真实显示器为物理呈现，Xvfb 为模拟 vblank）。
+- **异步渲染与动画**：按依赖顺序演进（新进程/内容/场景/提交/呈现观测 -> 不可变动画计划、目标代、取消与效果发布 -> 邮箱隔离采样 -> 合并、背压与可见策略 -> 基于 CPU/内存证据调优）。DOM 与 CSSOM 拥有动画声明并编译计划；动画执行器仅拥有时间采样，不持有文档、布局或可变场景；Render 应用视觉效果，呈现提供节奏观测。替换、暂停、取消等控制转换有序可靠，同目标代采样可合并至最新值，过时代丢弃且不复活退休视觉态。仅在证明不影响样式、布局或绘制重建后，方可准入新的独立采样属性。启动优化须保留可分别观测的语义激活、首场景、首提交与首次成功呈现里程碑。
 
-`pt` translates template-only `.pt` files to JavaScript at the resource boundary. Each
-template function receives a document, constructs a detached DOM subtree from intrinsic
-tags, and returns its host and refs. It does not mount, invoke components or dispose.
-Formatting-only whitespace between tags is ignored; nonblank text runs are preserved
-as text nodes. Literal attributes compile to explicit DOM attribute writes.
-Named `@event={handler}` declarations compile to an optional `listen(handlers, scope)`
-method on the template result; JavaScript explicitly invokes it and owns the scope.
-Independent JavaScript modules own component construction, composition, behavior, event
-scopes, mounting and disposal. The caller explicitly places or removes the returned
-host. An application `main.ts` mounts its root; loading a module has no mount effect.
-This component layer has no authority over DOM engine semantics.
-The JavaScript boundary component receives a dedicated host and composes reactive
-ownership with component instances. It constructs replacement content while detached,
-commits one child replacement and disposes the retired instance. An explicit failed
-factory receives the error and reset closure; without one, or when that factory fails,
-the component publishes a fixed inert terminal node. Terminal construction does not run
-application callbacks. Visual recovery and diagnostic reporting remain independent.
-`@plectron/reactive` owns scoped Proxy dependencies and effect lifetimes in JavaScript.
-`jsengine` supplies ordinary language primitives; `pt` does not infer reactive state
-or acquire component lifecycle authority. Reactive error boundaries are explicit
-JavaScript owners. A handled failure retires the owned reactive subtree, continues
-unrelated scheduled work and remains resettable until explicit disposal. Reset is
-available only after failure and reconstructs setup as a new generation; stale callbacks
-remain inert, and a retired parent generation cannot be revived through an old reset.
-Handled content failures and failures thrown by their handlers produce
-distinct diagnostic records that preserve both errors. A handler failure moves to the
-nearest parent boundary, while an error without a boundary reaches the runtime job
-rejection channel. Boundary setup receives a callback wrapper that captures its owner at
-registration, restores ownership without dependency tracking during the synchronous call
-and observes a returned Promise rejection. Ownership does not cross `await`; disposed
-wrappers are inert, and later failures from their pending Promises reach the runtime
-rejection channel. Template syntax does not own fallback or reset behavior.
-`Scope` is the reactive lifecycle owner and is constructed through `new Scope()`.
-There is no parallel factory surface. Its module-private state does not make lifetime
-depend on a finalizer; applications and components still dispose ownership explicitly.
+### 模板、组件与响应式边界
 
-The CLI is the runtime's engineering control plane. Its long-term relationship to the
-engine should resemble Cargo's relationship to Rust: one coherent surface for project,
-target, profile, dependency, artifact, run, check, test, benchmark, inspection, trace,
-configuration and packaging workflows. It orchestrates stable engine and tool
-contracts; it does not own their semantics. Let exploratory tools establish a durable
-model before promoting their behavior into the CLI.
+- **`pt` 模板契约**：`pt` 在资源边界将纯模板 `.pt` 转译为 JS；每个模板函数接收 document，由内置标签构造游离 DOM 子树并返回 host 与 refs，不执行挂载、组件调用或销毁。忽略标签间纯排版空白，保留非空文本节点；字面属性编译为显式 DOM 属性写入；命名 `@event={handler}` 编译为模板结果上的可选 `listen(handlers, scope)`，由 JS 显式调用并持有作用域。独立 JS 模块拥有组件构造、组合、行为、事件作用域、挂载与销毁，`main.ts` 显式挂载根，加载模块无挂载副作用；组件层对 DOM 引擎语义无权限。
+- **边界组件**：JS 边界组件接收专用 host 并组合响应式所有权与组件实例：游离构造替换内容、单次提交子项替换并销毁旧实例；显式失败工厂接收错误与 reset 闭包，无工厂或工厂失败时发布固定惰性终端节点（不运行应用回调）；视觉恢复与诊断报告独立。
+- **`@plectron/reactive` 与错误边界**：`@plectron/reactive` 在 JS 侧拥有作用域化 Proxy 依赖与副作用生命周期，`Scope` 仅通过 `new Scope()` 构造（无并行工厂），须显式销毁而不依赖 finalizer。响应式错误边界由 JS 显式拥有：处理失败后退休所属响应式子树、继续无关调度任务并在显式销毁前可重置（仅失败后可重置，按新代重建 setup，陈旧回调惰性，已退休父代不可经旧 reset 复活）；内容失败与处理器失败产出独立诊断记录并保留双错误，处理器失败上移至最近父边界，无边界则进入运行时作业拒绝通道。setup 提供的回调包装器在注册时捕获所有者、同步调用期间无依赖追踪地恢复所有权并观测返回 Promise 拒绝，所有权不跨越 `await`，已销毁包装器惰性，其待决 Promise 后续失败进入运行时拒绝通道。
 
-Prefer stable data representations and explicit state ownership at boundaries:
-constraints and fragments, positioned glyphs, immutable scenes, visual state and
-prepared graphics resources. DOM identity, layout identity and visual identity are
-different. Visual scrolling can proceed independently of content execution. Keep
-input, rendering and resource use tied to the appropriate published or acknowledged
-snapshot; an old immutable frame must retain the resources needed to interpret it.
-Display owns live scroll offsets and applies tag-independent controller policies published by
-content. One controller lease may write policy for a scroll space; user movement suspends and
-resumes explicit edge following. Reference components use the same public controller as ordinary
-elements. Display projects versioned scroll state from scene ranges. Initial subscription replay,
-offset changes and range-only changes enter one ordered per-space journal with explicit causes. A
-rendering opportunity coalesces state and asynchronously dispatches an immutable fact only for
-subscribed nodes before content rendering; unobserved state remains available for diagnostics
-without consuming the content mailbox. Stable scene, layout and viewport sources update offsets
-incrementally; an identical refresh is not a projection. Projection work and elapsed time remain
-observable independently from emitted facts. Frame mapping reports builds, revisions, processed
-spaces and elapsed time separately from scroll projection. Presentation acknowledgment remains a
-separate fact. A visual-only viewport update records Content's current visual state without
-publishing an identical content snapshot; changed deferred demand resumes ordinary content
-publication. Do
-not expose synchronous CSSOM layout metrics such as scrollTop, scrollHeight or clientHeight. Visual
-rebasing keeps unresolved interiors on the ordinary content-demand path. When user movement
-suspends edge following, layout replacement preserves the first visible direct child by DOM
-identity and local geometry. Missing anchors use the next then previous direct child with each
-candidate's own viewport inset; when no semantic candidate remains, the retained offset and
-ordinary range clamping apply. Successful rebases enter the scroll journal with an explicit anchor
-cause.
+### 平台节奏、文本组合与输入契约
 
-Explicit layout isolation requires externally determined width and either definite height or the
-selected `contain-intrinsic-height: auto <length>` estimate, plus a paint clip. Intrinsic estimates
-participate in outer flow without constraining demanded content measurement. The layout pipeline
-remembers measured boundary geometry by DOM identity, content fingerprint and width. A new boundary
-is `estimated`; an unchanged remembered shell is `measured`; changed content or constraints retain
-the last geometry as `stale` until viewport demand measures it again. These quality transitions are
-part of geoengine identity. Cache reuse validates the expected quality at each isolated shell; a
-mismatch invalidates the containing cache path without disabling reuse for unrelated siblings. The
-layout reuse report records how many estimated or stale geometries became measured, their total
-absolute height error and the largest individual error. Scroll anchoring records the resulting
-visual correction independently through the scroll journal. Remembered boundary geometry uses the
-shared bounded cache policy; eviction falls back to the declared intrinsic estimate and cannot
-change the eventual measured result. Its residency and eviction remain explicit in the estimation
-report.
-Deferred interiors remain represented in layout; their source changes survive cache
-eviction. Visual demand crosses into content computation through a request, and a frame
-with demanded but unresolved interiors must not be submitted. Geometry queries may
-compute layout without publishing paint. Display supplies the live visual state; content
-derives relevant isolation boundaries from immutable layout geometry and includes half a
-viewport of logical overscan by default. Published relevance reports distinguish total, relevant,
-pending, estimated and stale boundaries without exposing synchronous layout metrics to
-applications. Focused nodes and their ancestor path remain demanded independently of
-visual intersection. Ordinary content keeps its existing semantics.
+- **事件循环与通知**：应用事件循环合并内容节奏为空闲、连续或单调截止期，截止期所有权留在事件循环而非动画执行器定时器；原生呈现源按需提供脉冲、无需求休眠。跨线程生产者通过平台无关通知能力映射至原生事件源，通知在发布成功后发出且可合并，消费者按工作上限排空队列（不将唤醒视为消息计数），维持消息/错误交付屏障并在残留工作时重装就绪；内容结果发布、Metal 命令完成、呈现结果发布与 IPC 准入共用同一原生事件源。
+- **跨平台连续脉冲**：脉冲时间戳单调不减，表示该帧期望呈现时间（`requestAnimationFrame` 语义对应物）：macOS 取 display link `targetTimestamp`；Linux 取每窗 xid 上 X11 Present `NotifyMSC` 完成的 `ust` 加实测周期预测（无周期或无效 `ust` 回退至完成观测时间，无扩展回退 16 ms 定时器）；Windows 用 16 ms 定时器；Xvfb 模拟 vblank 不构成物理刷新证据。
+- **文本组合（IME / Compose）**：跨平台统一为单 `Composition` id 契约：首 `Mark`=`compositionstart`，每次 `Mark`=`compositionupdate`（携带完整 preedit 与选区），`Commit`=带插入文本的 `compositionend`，`Cancel`=空文本 `compositionend`。开启会话的按键先作键盘输入上报，已开会话消耗的键不产生键盘输入（无 keydown 229 或 `isComposing` 流），无需会话的文本按普通文本输入到达；`Input::focus` 切换字段取消而非提交会话，过时 id 忽略。macOS 映射 `NSTextInputClient`；Linux 通过核心 `GetKeyboardMapping` 解码 keysym 喂给运行时加载的 `libxkbcommon.so.0` 与系统 X11 Compose 表（无需开发包，缺失时直通未组合；拒识序列、失焦、键图变更或 Ctrl/Alt 组合键取消会话）；Linux XIM/IBus 预编辑与 Windows TSF 暂缓。
+- **滚轮契约**：滚轮 `delta` 为垂直 CSS 像素（正值向下，即 `DOM_DELTA_PIXEL`），行步长统一 `platform::shared::LINE = 120 px`（对齐 Chromium X11 `kWheelScrollAmount` `chromium/src e582cad` 与 Windows `WHEEL_DELTA`；macOS 精确滚动取点为像素、行滚动乘 `LINE` 并结转亚像素余数）；共享滚轮为垂直专用期间不派发水平滚轮与 XI2 平滑滚动。
+- **指针与隐式捕获**：指针 `Point` 为相对窗口内容原点的有符号 CSS 像素；主键按下隐式捕获指针，释放前 `Move`/`Up` 持续携带含窗外/负值的真实坐标，`Cancel` 仅表示原生捕获或焦点真实丢失且后无 `Up`；内容命中测试将窗外视作无目标，窗外 `Up` 结束按压但不激活。离窗上报无位置 `Move`（`pointerleave`），捕获期间跨越事件滞留至 `Up`/`Cancel` 后触发（Linux 经 X11 隐式抓取并忽略 `NotifyInferior`，Windows 经 `SetCapture` + `TrackMouseEvent(TME_LEAVE)`，macOS 经视图 tracking area 与 AppKit 拖拽派发）。
 
-## Modern capability selection
+### 现代语言、缓存策略与观测契约
 
-Select composable modern semantics and discard historical compatibility paths.
-The language profile rejects var, sloppy mode, implicit global assignment and with.
-Text uses Unicode scalar semantics rather than UTF-16 code-unit indexing; do not
-silently introduce surrogate compatibility. Cross-boundary text conversion is explicit
-and fallible. Syntax rejection must precede effects; ordinary language exceptions and
-host/budget faults remain distinct.
+- **语言与文本**：拒绝 `var`、sloppy mode、隐式全局赋值与 `with`；文本采用 Unicode 标量语义而非 UTF-16 码元索引（不静默引入代理对兼容），跨边界文本转换显式且可失败；语法拒绝先于副作用，普通语言异常与宿主/预算故障分离；类支持构建于通用对象/构造模型之上，不因简化类表层而排除普通构造器。
+- **缓存、配置与计数器**：缓存是可丢弃加速态，未命中与驱逐必须保持语义；缺失变更历史须重建而非返回空变更集；整数槽位不证明内容可复用；资源身份区别于 URL、放置与设备驻留；缓存记账非进程 RSS。可调策略数提升为命名消费者默认值并按需经 `config` 覆盖，语义常量与策略分离，不静默钳制故意非法配置或掩盖消费者拒绝。内容计算计数器在内容实例生命期内累积成功布局与绘制次数，按同实例快照差值度量动作并与末次引擎报告区分（空操作检查点不得抹除动作内先前需求工作）。
+- **时间端点与呈现重试**：帧与任务记录的 `admitted`、`produced`、`visible`、`detected`、`seen`、`replied` 均为发布存储纪元起的宿主单调纳秒：`produced` 为生产侧结果构建完成（帧生产含 drawable 获取与呈现拷贝，非硬件 GPU 耗时），`visible` 为可选物理呈现证据（无呈现时间戳的 drawable 回调即丢帧；调度器仅保留同一不可变完成帧重试表面呈现直至可见或截止期届满，不重算 DOM/布局/场景且不阻塞内容完成或逻辑交互），`detected` 标志所有者发布与逻辑输入就绪，`replied` 为响应构造而非 socket 交付。各阶段可能重叠，禁止相加或以阶段中位数拼凑样本；启动测试须读取保留的首帧记录。
+- **查询、追踪与容差**：查询服务仅持只读能力，普通读取永不推进执行，任务与帧完成为独立记录，超时仅过期等待而不取消任务，关闭查询服务不取消执行，关闭执行所有者取消其待决记录。跨线程观测信封显式传递上下文（不继承接收方环境上下文，不追溯已运行任务）；`parent` 记录因果，`enclosing` 记录同线程同会话执行嵌套，自耗时仅减执行子项；多源合并回调未建模多因归因前保持未归因。正确性与生命周期契约为硬校验，工作计数与耗时为观测项；CPU/Metal 通道差异按既有渲染器容差报告，不要求位相等也不静默放宽校验。
 
-The unit of selection is a proven architectural shape, not a standards checklist item.
-Prefer a capability when it has a stable data representation, an explicit owner and
-lifecycle, local failure or absence semantics, and a composition boundary that reduces
-cross-layer knowledge. It should support incremental computation or explain several
-real application cases without depending on compatibility behavior. Constraints to
-fragments, positioned glyph runs, immutable scenes, logical isolation to placement and
-request/response semantics independent of transport are representative shapes.
+## Non-goals
 
-Treat a shape as proven when standards, mature engines and adjacent systems converge
-on it, or when focused experiments establish the same properties in this model. Keep
-ambiguous candidates isolated as examples or experiments and discuss their semantic
-cost before admitting them to the core. Familiarity, implementation convenience and
-existence in a browser are not sufficient evidence.
+- 不追求生产级 Electron 替代品或通用浏览器兼容；既有代码无兼容特权，偶然 toy 行为不得静默成为规范；现有省略不自动构成路线图承诺，严禁改写上游夹具以掩盖不支持或显式排除的语义。
+- 排除 `document.write` 与解析流注入、`float`/`clear`（图文环绕另作独立候选）、导航与环境 BOM API、表单语义（`Input` 仅为聚焦单行编辑器，提交缓冲与瞬态 IME 组合分离，原生适配层在边界转换文本索引）。
+- 代表性应用场景省略视频、SVG、Canvas、WebGL 等独立复杂模型；引入新语义模型须先讨论。
+- 本仓库实现不是安全沙箱：实现预算不意味着生产级隔离或可靠性，Plumb Guard 治理证明也不是不可信构建脚本的沙箱。
+- 200,000 维护行参考是可修订标尺而非硬上限或交付目标（统计含实现、DSL、测试、测试架与示例，未改动的上游夹具与依赖附来源单独报告）；禁止在夹具目录隐藏实现或压缩代码操纵度量。
+- 不以不透明图形框架替代原生 GPU 学习面；不保留空壳推测性音频接口（音频端口随首个具体音频模型引入）；其他平台模块仅随首个具体实现添加。
 
-Document.write and parser-stream injection are excluded; runtime content changes use
-explicit DOM operations. Float and clear are excluded from the application layout
-profile. Text wrapping around graphics is a separate potential capability, not proof
-that every float use is obsolete. Navigation and ambient BOM APIs remain outside scope.
-Class support builds on the general object/construction model; do not exclude ordinary
-constructors merely to simplify a class-only surface.
+## Authorities
 
-Form semantics are excluded. Input is a focused single-line editor: its committed
-buffer and transient IME composition are distinct, and native adapters translate
-platform text indices at the boundary.
+依赖方向始终从应用组合指向引擎，绝不反向；各层保留独立权限而不相互复制：
 
-Representative application scenarios omit independently complex models such as video,
-SVG, Canvas and WebGL. A new semantic model warrants discussion; routine implementation
-choices within an agreed model remain autonomous. Existing omissions are not automatic
-roadmap promises. Upstream fixtures must not be rewritten to conceal unsupported or
-deliberately excluded semantics.
+- `crates/jsengine`、`crates/jsruntime`、`crates/machine`：语言执行、addon 组合运行时与底层可执行内存/ABI。
+- `crates/domengine`：文档状态、CSSOM 与几何/绘制事实捕获。
+- `crates/geoengine`：平台无关几何身份、闭合拓扑事实、变更计划、不可变代与几何计算。
+- `crates/textengine`：独立于 DOM、图形 API 与平台字体句柄的字体资源、塑形与设计坐标轮廓。
+- `crates/graphics`：`graphics::shared`（不可变场景、视觉快照、准备/提交契约与 CPU 参考）、`graphics::metal` 与 `graphics::d3d12`（原生 GPU 边界与可绘制层配置）。
+- `crates/platform`：`platform::shared`（原生无关窗口身份、设备输入、焦点与显示端口协议，泛型错误留给应用组合定型）及原生窗口/文本输入/表面适配（`macos`、`linux`、`windows`）。
+- `crates/webengine`：单 URL 绑定内容实例及其渲染运行时组合。
+- `crates/ipcengine`：通信协议、通道生命周期与传输适配（控制消息、文件/资源交付与原生共享通道各自保持独立契约）。
+- `crates/config`：不透明值分发；消费方决定消费、解释或拒绝，存储成功非消费确认，无具体需求不加集中校验/回滚。
+- `crates/shared`、`crates/grammar`：引擎无关契约/资源与消除词法/语法重复的匹配 DSL（不替代语义解析或手写复杂后端）。
+- `crates/observe`：诊断会话、关联区间、时钟观测与原生剖析适配；记录永不拥有执行或资源生命周期，关闭时透明，丢数与不完整显式。
+- `crates/pipeline`：静态类型节点组合与执行观测；保留引擎节点算法、准入策略与结果所有权，透明节点直调既有工作，重复子图各拥独立观测域，提交与完成轮询分离。
+- `crates/pt`、`crates/project`、`crates/typescript`：`.pt` 纯模板转译、项目资源翻译边界与 TypeScript 支持。
+- `crates/lib`、`crates/cli`、`crates/shell`：应用控制、平台资源与内容组合；CLI 作为对标 Cargo 的工程控制面编排稳定契约而不拥有引擎语义（先由探索工具沉淀稳定模型再提升进 CLI）；输入、显示与诊断输出保持独立端口。
+- `packages/engine`（`@plectron/engine`）、`packages/reactive`（`@plectron/reactive`）、`packages/composition`：面向应用的宿主能力门面、响应式作用域与组合边界。
+- `apps/*`：正交可执行应用场景及资源目录。
+- `tools/*`：`tools/check`（产品自有受影响验证规划器）、`tools/spec`（场景/基准/追踪/布局归因/字体与塑形神谕）、`tools/observe` 与 `tools/observation`（采样、handoff、IPC、帧回执、被动查询与手感诊断）、`tools/chromium`（独立对比观察，无兼容约束）、`tools/serve`（回环 HTTP 服务）、`tools/fixtures`（上游夹具）。
+- **仓库治理与静态检查**：`plumb.toml` 声明仓库 seat、proof lanes 与 `[ectropy]` 边界/语法授权；Plectron 消费 Plumb Rust 基底提供命令面而不把引擎语义移入治理。Ectropy 是独立开发工具而非 Cargo 依赖，扫描范围与命名策略继承 Plumb Depot 默认值叠加 `plumb.toml` 配置，以修复发现替代宽泛豁免，善用命名空间上下文保持简洁单词命名。保持依赖精简并提交 `Cargo.lock`。
 
-The 200,000 maintained-line reference is revisable, not a hard ceiling or delivery
-target. Count implementation, DSLs, tests, harnesses and examples; report unchanged
-upstream fixtures and dependencies separately with provenance. Evaluate growth by
-expressive value and clarity. Never hide implementation in fixture directories or
-compress code to manipulate measurement.
+## Verification
 
-## Performance and evidence
+常规验证保持原生进程无窗，通过离屏设备或未附着层演练 Metal，并以确定性虚拟输入源覆盖同一路径；原生窗口仅用于附着与呈现变更，物理焦点仅用于 AppKit 事件/文本输入桥变更或跨边界诊断。原生窗口操作须停留在所属线程。
 
-Performance mechanisms should have explicit identity, ownership, invalidation and
-observation boundaries. Caches are disposable acceleration state; misses and eviction
-must preserve semantics. Missing change history requires reconstruction, not an empty
-change set. Integer slots alone do not prove reusable content. Resource identity is
-distinct from URL, placement and device residency. Cache accounting is not process RSS.
+test profile 默认对 `graphics` 启用 `opt-level=1` 并保留 debug assertions 与溢出检查；排查未优化图形时运行 `cargo test --workspace --config profile.test.package.graphics.opt-level=0`。
 
-Evolve asynchronous rendering in dependency order. First establish fresh-process,
-content, scene, submission and presentation observations. Then define immutable animation
-plans, target generations, cancellation and effect publication before isolating sampling
-behind a mailbox. Isolation means independent ownership and a bounded protocol; it does
-not require a permanent OS thread. Add coalescing, backpressure and visibility policy
-before using CPU and memory evidence to tune retained structures and startup. Admit each
-additional independently sampled property only after proving that its effect does not
-require style, layout or paint reconstruction.
-
-DOM and CSSOM own animation declarations and compile plans. The animation executor owns
-time sampling but no document, layout or mutable scene state. Render owns application of
-visual effects, while presentation supplies pacing observations. Control transitions
-such as replacement, pause and cancellation are ordered and reliable; sampled effect
-updates may coalesce to the newest value within the same target generation. Stale target
-generations are discarded without reviving retired visual state. Startup optimization
-preserves separately observable semantic activation, first scene, first submission and
-first successful presentation milestones.
-
-The application event loop combines content pacing as idle, continuous or a monotonic
-deadline. A native presentation source supplies due pulses and stays dormant without
-demand. Cross-thread producers use a platform-neutral notification capability; the
-platform adapter maps it to its native event source. Deadline ownership stays in the
-application event loop rather than an animation executor timer.
-Native continuous pacing differs by platform: macOS pulses from each view's display link,
-Linux pulses from X11 Present `NotifyMSC` completions on an event context selected on each
-window's own xid when the extension is present, so msc, period and prediction are per
-window, and a window without one falls back to the 16 ms timer; Windows stays on the
-16 ms timer. A pulse's time is
-the expected present time of the frame it starts, the vsync-aligned analogue of a browser
-`requestAnimationFrame` timestamp, so sampled effects match what becomes visible. macOS
-uses the display link `targetTimestamp`. Linux predicts the next vblank as the
-`CompleteNotify` `ust` on the monotonic clock plus the msc period measured between
-completions, and falls back to the completion's observation time while no period is known
-or when the `ust` is absent or not on the monotonic clock. The 16 ms timer uses the
-sampling time. Pulse times never decrease. Xvfb vblank is simulated (`-fakescreenfps`, 60
-Hz by default), so its cadence is not physical refresh evidence; on hosts with hardware
-vblank a blanked or off-screen CRTC may slow Present's fallback vblank to about 1 Hz.
-Text composition has one browser-aligned contract on every platform. A session is one
-`Composition` id: its first `Mark` is `compositionstart`, every `Mark` is a
-`compositionupdate` carrying the whole preedit and its selection, `Commit` is
-`compositionend` with the inserted text and `Cancel` is `compositionend` with none. The key
-that opens a session is reported as keyboard input before its first `Mark`; keys the open
-session consumes produce no keyboard input, so there is no keydown 229 or `isComposing`
-stream, and text that needs no session arrives as plain text input. A field switch through
-`Input::focus` cancels the open session instead of committing it, and stale events for an
-ended id are ignored. macOS maps `NSTextInputClient` marked text onto this contract. Linux
-maps dead keys and Compose sequences from the xkbcommon compose state machine onto it: the
-preedit is the spacing form of each pending dead key (`·` for Compose and keys without one),
-a sequence the table rejects cancels, and window focus loss, a keymap change or a
-Control/Alt chord also cancels. `libxkbcommon.so.0` is opened at runtime and fed keysyms
-from the core `GetKeyboardMapping` decoding, with no `xkb_keymap` and no
-`libxkbcommon-x11`. The deployment dependency is the `libxkbcommon0` runtime library plus
-the system X11 locale Compose tables (or `XCOMPOSEFILE`/`~/.XCompose`); no development
-package is needed, and keys pass through uncomposed when either is missing. XIM/IBus
-preedit on Linux and TSF on Windows are deferred.
-Wheel `delta` is vertical scroll distance in CSS pixels, positive scrolling content down:
-the `WheelEvent` `DOM_DELTA_PIXEL` case, with no line or page modes for consumers to
-convert. A line-based tick is `platform::shared::LINE`, 120 px, the step of Chromium's X11
-backend (`kWheelScrollAmount`, chromium/src e582cad, aligned with its Windows step) and of
-the Windows `WHEEL_DELTA`. Linux core buttons 4 and 5 scroll by one `LINE`; Windows passes
-`WM_MOUSEWHEEL` units through as pixels; macOS uses precise `scrollingDeltaY` points as
-pixels, multiplies line-based deltas by `LINE` and carries the sub-pixel remainder into the
-next event. Horizontal buttons 6 and 7 and XI2 smooth scrolling are not delivered while the
-shared wheel is vertical-only.
-Pointer `Point` coordinates are signed CSS pixels relative to the window content origin. A
-primary press captures the pointer implicitly, as browsers capture an active mouse button:
-until release, `Move` and `Up` keep arriving with their real coordinates, outside the
-window and possibly negative, and `Up` ends the drag wherever it is released. `Cancel`
-reports only a real loss, the native grab ending without a release or the window losing
-focus, and no `Up` follows it. Content hit testing treats out-of-window positions as no
-target, so an outside `Up` ends the press without activation. Leaving the window reports
-`Move` with no position, which content runs as `pointerleave`, and entering reports `Move`
-at the entry position. While a press holds the capture, crossing out reports nothing; if
-the pointer is outside when the capture ends, the leave follows `Up` or `Cancel`, as
-browsers fire boundary events once capture is released. Linux implements this through the
-X11 implicit grab and the window's crossing events, ignoring `NotifyInferior`. Windows
-implements it through `SetCapture` and `TrackMouseEvent(TME_LEAVE)`: a move without capture
-arms the leave, a `WM_MOUSELEAVE` reports it once the cursor is off the client area, and the
-first move after it is the entry, since Windows has no enter message. macOS implements it
-through the view's tracking area (`NSTrackingMouseEnteredAndExited`,
-`NSTrackingActiveAlways`, `NSTrackingInVisibleRect`) and AppKit's delivery of a primary
-press's drags and release to the view that took it: `mouseExited:` reports the leave,
-`mouseEntered:` the entry, crossings during the press are held, and a release outside the
-visible rect is followed by the leave.
-
-For a native frame query record, `admitted` is the submission timestamp immediately
-before backend rendering, `produced` is backend completion and `detected` is the point
-where Plectron has consumed that completion and published the page state needed for
-logical input. These are platform-lifetime monotonic timestamps. Backend completion does
-not claim hardware scanout or physical visibility. A controlling process may observe the
-record later; that polling delay is a separate upper-bound measurement. The startup
-harness reads the retained first-frame record rather than the latest record so animation
-frames cannot replace the sample.
-
-Promote tunable policy numbers into named consumer defaults and distribute overrides
-through the configuration boundary as needed. Keep semantic constants distinct from
-policy. Deliberately invalid configuration is a useful experiment; do not silently
-clamp workloads, hide consumer rejection or impose speculative high-level safeguards.
-
-Use orthogonal application scenarios to assess common gains and regressions. Separate
-warm repeated work from fresh-process startup. Record workload, configuration, assets,
-build mode, executable fingerprint, sample count and measurement endpoint. Layout
-benchmarks additionally record graph shape, phase timings, storage residency and copy
-traffic. Matched end-to-end observations are the source of truth for policy outcomes;
-phase timings and work counters locate causes, while temporal correlation alone does not
-assign a regression to the mechanism under test. Layout measurement reports distinguish
-semantic budget charge from actual algorithm operation counts. Opt-in bounded causality traces
-use geometry identity, content fingerprint and request fingerprint to connect cache admission
-with actual recomputation; object addresses are not an observation contract. Their default
-diagnosis groups exact request variants, miss causes, within-measurement repetition and interval
-recurrence; raw events require an explicit option. A fresh process is not a cold OS
-or driver cache. Increase sampling when needed to expose jitter; retain negative and
-inconclusive results rather than manufacturing a universal performance claim.
-
-Benchmarks delineate the selected UI-runtime performance domain. Expand that domain by
-application relevance and orthogonal workload dimensions, not by browser feature count.
-Within an established domain, every compared action must preserve its absolute
-advantage over the matched Chromium reference before the next expansion; an average
-cannot hide a losing action. Keep semantics, delivered output and measurement endpoints
-equivalent, and admit optimizations by capability and dataflow rather than scenario
-identity. This establishes a bounded product claim, not universal browser superiority.
-
-Rendering completion, hardware GPU execution, host-observed waiting, readback and
-physical presentation are different observations. Do not double-count nested stages,
-add phase medians into an invented sample, compare unlike endpoints as a speed ratio,
-or move required work outside the interval and claim a gain. A small local improvement
-does not establish overall optimality or meet an unrelated end-to-end target.
-
-Content computation counters accumulate successful layout and paint passes over the
-content instance's lifetime. Measure an action by subtracting snapshots from that same
-instance. Keep these cumulative observations distinct from the last-pass engine reports;
-a no-op checkpoint must not erase earlier demand work within the measured action.
-
-Correctness and lifecycle contracts are hard checks. Work counters and timing are
-observations unless an explicit contract says otherwise. Report measured CPU/Metal
-channel differences and accept the established renderer-specific tolerance; do not
-require bit equality or silently loosen checks to conceal a new discrepancy.
-
-Reuse the scenario and experiment tools for launch loops, distribution summaries,
-output/work comparisons and failure reports. Keep specialized external oracles where
-their tools match the boundary. Preserve raw evidence in distinct output directories;
-do not overwrite failed runs or reinterpret historical tests as fresh verification.
-
-## Working cadence
-
-Prefer substantial capability batches that challenge an architectural boundary across
-JS, CSS, typography, rendering, resources or isolation. Refine local details during
-implementation. Avoid low-return tuning of the most recent mechanism and forced
-abstractions that blur ownership. Methods, structs, traits and macros are useful when
-they remove genuine repetition while preserving clear boundaries.
-
-Use focused checks during development; concentrate full workspace and expensive GPU
-verification at coherent delivery boundaries. Do not repeat GUI automation after the
-intended interaction has been confirmed without a new visual concern. Inspect actual
-screenshots when making visual claims. Diagnose and close owned processes through the
-existing control interfaces rather than leaving background experiments suspended.
-
-Raise genuine semantic or ownership decisions with concrete examples, consequences
-and a recommendation while continuing independent work. Ordinary reversible edits,
-reviews, fixes and local commits remain within autonomous implementation scope.
-
-## Code style and commits
-
-Plumb governs repository shape, staged proof and delivery. `plumb.toml` declares its
-seats and proof lanes; use the Plumb-projected hooks and keep the declaration aligned
-with real ownership. Plectron consumes the Plumb Rust substrate for command surfaces
-without transferring engine semantics into governance. Keep dependencies minimal and
-commit Cargo.lock. The toy is not a security sandbox; implementation budgets do not
-imply production-grade isolation or reliability.
-
-Ectropy is a standalone development tool, not a Cargo dependency. Its scan scope,
-limits, syntax grants and naming policy inherit from Plumb Depot defaults with
-repository-specific overlays under `[ectropy]` in `plumb.toml`. Fix findings rather
-than adding broad exemptions. Use namespace context for concise single-word names.
-
-Completed changes are committed locally by default after required checks pass. Keep
-commits coherent and report their hashes. Publishing and pushing are separate actions.
-Project the staged-snapshot hooks in each checkout:
-
-```sh
-plumb configuration install .
-```
-
-Plumb Guard checks an isolated snapshot of the Git index. `tools/check` remains the
-product-owned affected planner and turns staged
-changes into an explainable affected plan: formatting, ectropy, changed crate Clippy,
-direct consumer checks and capability tests. Unknown executable changes and workspace
-infrastructure escalate to the full suite. `cargo verify plan --staged` previews the
-plan; `cargo verify run --full --staged` explicitly runs the full suite. The hook never
-formats or stages automatically. Keep required tools on PATH and stage all relevant
-inputs before invoking it. Do not edit or stage files while Guard runs. Unstaged files
-must not mask a staged defect. Governance proof is not a sandbox for untrusted build
-scripts.
-
-Plumb owns build settings during Guard. Do not inject Cargo profile or incremental
-environment variables into commits. Enable native diagnostics on the explicit native
-verification command that needs them, then commit through the projected hook:
-
-```sh
-MTL_DEBUG_LAYER=1 MTL_SHADER_VALIDATION=1 cargo verify run --full --staged
-git commit
-```
-
-## Verification entrypoints
-
-The test profile optimizes `graphics` at level 1 while retaining debug assertions and
-overflow checks. To investigate unoptimized graphics, run
-`cargo test --workspace --config profile.test.package.graphics.opt-level=0`.
-
-Run checks appropriate to the change; the affected commit hook is the ordinary
-delivery check. Run the explicit full suite at coherent delivery boundaries.
-Avoid repeating costly runs without a new change, failure or unresolved concern.
+### 核心检查与交付门禁
 
 ```sh
 cargo fmt --all -- --check
@@ -555,139 +122,23 @@ cargo spec budget
 cargo spec scenarios
 ```
 
-`cargo model dev start apps/counter` runs a configured native interaction app. `cargo model ctl`
-provides local process inspection and control. `cargo spec scenario`, `summarize`,
-`compare`, `layout-compare`, `layout-cause` and `experiment` provide reproducible scenario checks and analysis;
-checked-in plans live under `tools/spec/resources/experiments/`.
-Repository Cargo aliases resolve locked local workspace builds; `cargo serve` serves
-example resources over loopback HTTP.
-Use `cargo spec trace PLAN --output DIRECTORY --options JSON` for bounded portable
-interval reports. `cargo observe record PLAN --output DIRECTORY`
-records macOS CPU Counters and correlates native samples to the same span identities;
-`report FILE --output DIRECTORY` exports summaries and a timeline. Native capture loss,
-local capacity loss and failed execution are separate observations. Traced timings
-include instrumentation overhead and are not uninstrumented benchmark results.
-`cargo observe bench PLAN --output DIRECTORY --runs N` rotates
-disabled, wall, thread-CPU and native recording modes over paired batches, checks
-outputs and reports action-level perturbation. Disabled retains compiled probes;
-native harness duration includes export and must not be compared as action latency.
-`PLECTRON_EXPERIMENT_OUTPUT=/absolute/new-directory cargo test -p plectron-observe --release
---test handoff experiment -- --ignored` compares platform-request and result-publication
-wakeups independently. Set `PLECTRON_EXPERIMENT_SAMPLES` to override samples per batch.
-`cargo observe handoff DIRECTORY/experiment.json --output NEW_DIRECTORY`
-summarizes paired batches and observed handoffs. This in-process probe retains the
-polling timeout and excludes native event-loop, IPC-client and rendering work; it
-does not enable notification in the application. Runtime construction and warmup
-are excluded; action timing includes execution, checkpoint, finish and result receipt.
-`cargo observe ipc --baseline OLD_BINARY --internal INTERNAL_BINARY
---candidate NEW_BINARY --output NEW_DIRECTORY --rounds 3 --runs 40` measures actual
-application control through Unix sockets. Admission ends at the eval acknowledgement;
-action completion ends at the first control response reporting the finished job.
-The client adds no polling sleep. Preserve request counts and all binary hashes;
-keep unobserved timings separate from diagnostic exports and lifecycle CPU accounting.
-Application composition explicitly supplies its platform notifier for queue notification.
-Notifications follow successful publication and may coalesce; consumers inspect and
-drain queues with a work bound instead of treating wakeups as message counts. Preserve
-message/error delivery barriers while draining, and rearm readiness for remaining work.
-Content result publication, Metal command completion, presentation-result publication
-and IPC admission signal the same native event source.
-`cargo observe frames --baseline OLD_BINARY --candidate NEW_BINARY
---apps /absolute/apps --output NEW_DIRECTORY --rounds 3 --runs 20` compares
-native Metal frame receipts for repeatable cards width and layers opacity changes.
-Completion requires the content job, changed revision/frame, matching displayed
-scene/presented revision, and no pending or issued frame. Full page inspection is
-included and timed separately. Use `--interval 5` to test a slower client-query cadence:
-queries themselves can wake the event loop. Compare semantic scene/geometry signatures
-and computation counters; this is not a pixel oracle or physical scanout measurement.
-`cargo spec dispatch-measure --scenario chat --runs 20 --delays 0 4 8 12 16
---output NEW_DIRECTORY` runs each compute dispatch policy in fresh processes. Serial Metal,
-CPU, overlapped Metal initialization, the production Metal executor and delayed CPU hedges
-consume equivalent immutable passes. Reports retain winner counts, duplicate execution and artifact differences; their
-endpoint excludes readback and physical presentation.
-`cargo spec stream-measure --scenario chat --runs 20 --rounds 20 --lanes 1 2 4
---output NEW_DIRECTORY` compares warmed direct Metal and the production executor in fresh
-processes. Each round submits the requested number of equivalent immutable passes before
-waiting; preparation, readback, presentation and one warmup are excluded.
-`cargo model ctl PID observe '{"type":"start","options":{}}'` starts an application
-session; status, stop and discard use the same typed command entrypoint. Stop and
-discard take `id`; stopped sessions admit no new intervals, including queued work
-that has not begun. Already-open intervals may finish. Discard requires stopped
-and zero open intervals; start never replaces retained evidence.
-`cargo model observe PID SESSION OUTPUT.json` exports a snapshot through the binary
-file channel. Export may be partial and does not stop recording. Task submission
-carries explicit context across control/content threads and platform callbacks;
-unrelated work must not inherit the receiver's ambient context. This does not
-retroactively instrument work already running when a session starts.
-Observation envelopes capture context, source thread and a monotonic timestamp;
-receive intervals measure handler execution, with handoff latency reported separately
-from capture to handler entry. Handoff includes any intervening sender work, blocking,
-queueing and scheduling; it is not pure queue residency or CPU time, and must not be
-added blindly to enclosing intervals. Only received envelopes produce receive records;
-report completeness concerns recorded intervals, not complete workload coverage.
-Publication and installation retain separate intervals. Promise jobs inherit the
-context that enqueues runnable work, not a later checkpoint's ambient context.
-Resource polling can merge several completions: preserve each callback's provenance
-without assigning the merged render/publication to one arbitrary request. Until such
-multi-cause attribution is modeled, detached worker polling leaves merged work
-unattributed rather than borrowing the most recent task's context.
-An interval's `parent` records causality; `enclosing` records the active execution
-interval on the same thread and in the same observation session. Deferred work can
-have different values. Self wall time subtracts execution children, not causal
-descendants. Missing historical nesting falls back to parent with an explicit
-legacy label; do not present those reports as newly verified exclusive accounting.
-`cargo spec startup-measure --output NEW_DIRECTORY` owns fresh-process startup
-observation; add `--application PATH --native-window` for the native application path.
-Chromium observation runs through `cargo chromium measure`. Consult
-their CLI options and executable assertions. Font asset generation and external shaping
-oracles run through `cargo spec font-assets` and `cargo spec shape-oracle`; both retain
-the upstream source identity, revision, executable version and content digests in their
-evidence manifests.
-Chromium observation is separate from the Plectron conformance suite and introduces
-no compatibility requirement. Close every process or browser session the run owns.
+在每个检出中使用 `plumb configuration install .` 投影暂存快照钩子。Plumb Guard 在隔离的 Git 索引快照上运行，`tools/check` 将暂存变更转为可解释的受影响验证计划（格式化、ectropy、变更 crate Clippy、直接消费者检查与能力测试；未知可执行变更或工作区基础设施变更升级为全量）。`cargo verify plan --staged` 预览计划，`cargo verify run --full --staged` 显式运行全量。钩子绝不自动格式化或暂存，Guard 运行期间禁止编辑或暂存文件，未暂存文件不得掩盖暂存缺陷。Guard 期间由 Plumb 拥有构建设置，禁止向提交注入 Cargo profile 或增量环境变量；需要原生图形诊断时在显式验证命令上启用后再经投影钩子提交：
 
-`cargo model ctl PID query '{"type":"latest","unit":1}'` reads the latest published
-frame record. Accepted asynchronous IPC jobs return an independent `record` ticket;
-`query '{"type":"read","record":N}'` reads it and
-`query '{"type":"wait","record":N,"timeout":2000}'` waits for its terminal state.
-Timeout is milliseconds and expires the wait, not the task. Ordinary reads never
-advance execution. The query service owns only a read capability; JS and forced page
-inspection stay on their owner threads. Task completion and frame completion are
-distinct records, not an inferred one-to-one association for concurrent changes.
-Record identifiers are contiguous within one publication store, independent of engine
-job/frame identifiers. Unknown, evicted, unavailable owner result, cancellation and
-execution failure remain distinct. Retention bounds terminal history; latest frame
-records remain separately retained for live units. Closing a query service does not
-cancel execution. Closing an execution owner cancels its pending records.
-`admitted`, `produced`, `visible`, `detected`, `seen` and `replied` are host-monotonic nanoseconds from
-the publication store's epoch. Produced timestamps are optional producer-side result
-construction times; visible is optional platform evidence that a frame drawable reached
-physical presentation; detected marks owner publication, and replied marks query response
-construction, not socket delivery. Visibility detection may update a completed frame record
-without changing its completion detection time or page readiness. Content owner publication can include installation
-and submission work after report receipt. Frame production includes drawable acquisition
-and completion of the presentation copy; it is not a hardware GPU interval. Platforms
-without physical presentation evidence leave visible absent. These intervals can overlap
-and must not be added. A drawable callback without a presentation timestamp is a dropped
-presentation. The graphics scheduler retains the same completed immutable frame and retries
-its surface presentation until visibility succeeds or the existing presentation deadline
-expires; it does not request a DOM, layout or scene recomputation and does not block content
-completion or logical interaction while awaiting physical visibility.
-`cargo observe passive --binary target/release/plectron --apps
-apps --output NEW_DIRECTORY --rounds 3 --runs 20` checks cards and layers using
-zero queries during a quiet interval, low/high-frequency reads and explicit waits.
-Compare producer/owner times, retained records, scene signatures and computation counts.
-Setup and post-completion full page checks are explicit; query-free does not mean
-an application without an IPC server. Preserve timing differences from scheduling and
-display pacing instead of claiming that decoupling makes every duration identical.
-`cargo observe feel --binary target/release/plectron --project
-apps/visual --output NEW_DIRECTORY --label slow --seconds 20` records a bounded manual
-gesture session in a real macOS window. Run slow, fast and reversal gestures as separate
-labels. `--drive forward` and `--drive reversal` provide deterministic Display-path
-calibration without claiming native input behavior. The raw frame ledger retains
-submission, backend completion, owner detection, drawable visibility and drops; the
-accompanying observation report locates engine work.
-Active cadence excludes adjacent admissions more than 100ms apart, but remains dependent
-on human input cadence. Only interpret timing when `assessment.valid` is true; incomplete
-physical visibility or an unsettled presentation invalidates the run. Treat each run as
-diagnostic evidence rather than a repeatable benchmark or cross-engine comparison, and
-close the owned application when recording ends.
+```sh
+MTL_DEBUG_LAYER=1 MTL_SHADER_VALIDATION=1 cargo verify run --full --staged
+git commit
+```
+
+### 应用、场景与诊断入口
+
+- **本地应用与控制**：`cargo model dev start apps/counter` 启动配置好的原生交互应用，`cargo model ctl` 提供本地进程检查与控制，`cargo serve` 通过回环 HTTP 提供示例资源。
+- **查询与观测控制**：`cargo model ctl PID query '{"type":"latest","unit":1}'` / `read` / `wait` 查询帧与异步任务记录；`cargo model ctl PID observe '{"type":"start","options":{}}'`（及 `status`/`stop`/`discard`）与 `cargo model observe PID SESSION OUTPUT.json` 控制并导出观测会话（已停会话不再接纳新区间，`discard` 要求已停且零未闭区间，`start` 不覆盖既有证据）。
+- **场景与布局诊断**：`cargo spec scenario|summarize|compare|layout-compare|layout-cause|experiment` 提供可复现场景检查与因果诊断（计划位于 `tools/spec/resources/experiments/`；`layout-cause` 以几何身份、内容指纹与请求指纹关联缓存准入与重算，默认按请求变体、未命中原因与复现分组）。
+- **测量与外部神谕**：`cargo spec trace PLAN --output DIRECTORY --options JSON` 产出有界便携区间报告；`cargo spec dispatch-measure`、`cargo spec stream-measure`、`cargo spec startup-measure`（原生应用加 `--application PATH --native-window`）分别测量调度策略、流式通道与新进程启动；`cargo spec font-assets` 与 `cargo spec shape-oracle` 在证据清单中保留上游来源、修订、可执行版本与内容摘要；Chromium 对比经 `cargo chromium measure`。
+- **深度观测**：`cargo observe record PLAN --output DIRECTORY` 与 `report FILE --output DIRECTORY` 关联 macOS CPU Counters；`cargo observe bench` 轮换 disabled/wall/thread-CPU/native 报告动作级扰动（带插桩耗时非无插桩基准）；`cargo observe handoff`（配合 `PLECTRON_EXPERIMENT_OUTPUT` 与 `cargo test -p plectron-observe --release --test handoff experiment -- --ignored`）、`cargo observe ipc`、`cargo observe frames`（`--interval 5` 测试查询频率影响）、`cargo observe passive` 与 `cargo observe feel`（macOS 真窗手势诊断，`--drive forward|reversal` 标定 Display 路径，仅当 `assessment.valid` 为真时解读，视作诊断证据而非跨引擎基准）。
+
+## Exit
+
+- 受影响的契约、实现、测试与一致性用例同步更新并通过对应验证（交付边界通过全量校验且无新增回归）；已完成的更改在所需检查通过后默认提交到本地，保持提交连贯并报告提交哈希，发布与推送为独立动作。
+- 若本仓库或治理配置变动，运行 `plumb affirm --write` 同步 `.plumb/affirmed.toml`，并确认 `plumb doctor .` 无 `document.charter-skeleton`、`document.unstructured-whitelist`、`document.bailiwick-indexed` 或 `structure.seat-affirmed` 等问题。
+- 所有提交通过 Plumb 投影钩子完成并携带 `Plumb-Guard-Proof` trailer，工作树无残留未跟踪文件；所有由验证、观测或 Chromium 对比启动的自有进程与浏览器会话均已关闭。
